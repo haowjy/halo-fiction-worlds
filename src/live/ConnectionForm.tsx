@@ -88,14 +88,17 @@ export function ConnectionForm({
           onChange={(e) => onChange({ ...value, key: e.target.value })}
         />
       </div>
-      {preset.warning && (
-        <p role="note" className="text-xs font-medium text-caution sm:col-span-2">
-          {preset.warning}
+      {preset.note && (
+        <p role="note" className="text-xs text-muted-foreground sm:col-span-2">
+          {preset.note}
         </p>
       )}
       <p className="text-xs text-muted-foreground sm:col-span-2">
-        Your key stays in this browser tab. It is sent only to the address above, is never saved,
-        and is gone when you reload.
+        Your key is kept only in this browser tab's memory. It is never saved and is gone when
+        you reload.{" "}
+        {value.provider === "tinker"
+          ? "It is sent to Tinker through this site's relay."
+          : "It is sent only to the address above."}
       </p>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   summarize,
 } from "@/explorer/summary";
 import type { Result, Task } from "@/explorer/types";
+import { tinkerUpstream } from "@/live/relay";
 import { Workspace } from "@/live/workspace";
 
 function result(solved: boolean, truncated: boolean, reward: number): Result {
@@ -95,5 +96,21 @@ describe("live workspace", () => {
   it("refuses paths that leave the workspace", () => {
     const ws = new Workspace(start);
     expect(() => ws.write("../outside.md", "x")).toThrow(/not a valid file path/);
+  });
+});
+
+describe("Tinker relay", () => {
+  it("forwards only to Tinker's own host", () => {
+    expect(tinkerUpstream(null)).toBe(
+      "https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1/chat/completions",
+    );
+    expect(tinkerUpstream("https://tinker.thinkingmachines.dev/other/v1/")).toBe(
+      "https://tinker.thinkingmachines.dev/other/v1/chat/completions",
+    );
+    expect(tinkerUpstream("https://evil.example/v1")).toBeNull();
+    expect(tinkerUpstream("http://tinker.thinkingmachines.dev/v1")).toBeNull();
+    expect(tinkerUpstream("https://tinker.thinkingmachines.dev.evil.example/v1")).toBeNull();
+    expect(tinkerUpstream("https://user@tinker.thinkingmachines.dev/v1")).toBeNull();
+    expect(tinkerUpstream("not a url")).toBeNull();
   });
 });

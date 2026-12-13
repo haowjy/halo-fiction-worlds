@@ -35,5 +35,6 @@ use the editor.
 - pi (`@mariozechner/pi-agent-core`, `@mariozechner/pi-ai`) is imported only under `src/live/`, and `LivePanel` is loaded with `React.lazy` behind `<ClientOnly>`. Why: pi must never be evaluated during server rendering or weigh on Compare.
 - Pure logic (`src/explorer/summary.ts`, `src/live/workspace.ts`) stays free of React and pi imports. Why: it is unit-tested in `src/test/`.
 - Recorded data is fetched in the browser from `/data/index.json`, then one `/data/tasks/<slug>.json`; no loaders or server functions. Why: the files are static, synced outside this repo, and may be absent.
-- The visitor's provider key lives in memory only (module variable and a ref) and goes straight to the provider through pi. Why: no key may be stored, logged or proxied.
+- The visitor's provider key lives in memory only (module variable and a ref) and goes straight to the provider through pi, except for providers that block browser requests, which go through a relay route under `src/routes/api/`. Why: no key may be stored or logged.
+- A relay route forwards only to its provider's own host (allowlist in `src/live/relay.ts`), adds no credentials of ours, and stores and logs nothing. Why: it must not become an open proxy or a place keys leak.
 - Model tools act only on the in-memory `Workspace`. Why: nothing the model writes may reach `public/data/` or a server.

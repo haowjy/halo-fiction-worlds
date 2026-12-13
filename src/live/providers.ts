@@ -1,4 +1,5 @@
 import type { Api, Model } from "@mariozechner/pi-ai";
+import { TINKER_BASE_HEADER, TINKER_RELAY_PATH } from "./relay";
 
 export type ProviderId = "openrouter" | "huggingface" | "tinker" | "anthropic" | "openai" | "custom";
 
@@ -14,8 +15,8 @@ export type Preset = {
   inkling: boolean;
   /** Conservative request shape for servers pi cannot recognise by address. */
   plainCompat: boolean;
-  /** Shown in the form when a known limit applies to this service. */
-  warning?: string;
+  /** Shown in the form when something about this service is worth knowing. */
+  note?: string;
 };
 
 export const PRESETS: readonly Preset[] = [
@@ -51,8 +52,7 @@ export const PRESETS: readonly Preset[] = [
     keyHint: "Tinker key",
     inkling: true,
     plainCompat: true,
-    warning:
-      "When last checked, Tinker did not accept requests sent straight from a web page, so a run here is likely to fail with a connection error.",
+    note: "Tinker does not accept requests sent straight from a web page, so these runs pass through this site's relay. Your key is forwarded to Tinker and never saved.",
   },
   {
     id: "anthropic",
@@ -117,12 +117,17 @@ export function modelLabel(c: Connection): string {
 
 export function buildModel(c: Connection): Model<Api> {
   const preset = presetOf(c.provider);
+  // Called only from the browser, when a run starts.
+  const viaRelay = c.provider === "tinker";
   const model: Model<Api> = {
     id: c.model.trim(),
     name: c.model.trim(),
     api: preset.api,
     provider: c.provider,
-    baseUrl: c.baseUrl.trim().replace(/\/+$/, ""),
+    baseUrl: viaRelay
+      ? `${window.location.origin}${TINKER_RELAY_PATH}`
+      : c.baseUrl.trim().replace(/\/+$/, ""),
+    ...(viaRelay ? { headers: { [TINKER_BASE_HEADER]: c.baseUrl.trim() } } : {}),
     reasoning: false,
     input: ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
