@@ -9,7 +9,9 @@ export type Load<T> =
 async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetch(url, { signal, cache: "no-cache", headers: { Accept: "application/json" } });
+    // Let static hosts negotiate normally. The live preview rejects JSON-only
+    // requests for missing assets; validate the response body below instead.
+    res = await fetch(url, { signal, cache: "no-cache" });
   } catch (err) {
     if (signal.aborted) throw err;
     throw new Error("the request did not reach the server");
