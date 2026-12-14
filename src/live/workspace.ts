@@ -11,8 +11,8 @@ export function normalizePath(raw: string): string {
 }
 
 /**
- * The files the live chat can read and change. Lives only in the browser tab:
- * it starts from the task's starting files and is never written anywhere.
+ * The files the live chat can read and change. Tools operate in memory;
+ * validated snapshots are saved separately by the app, never to recorded data.
  */
 export class Workspace {
   private readonly original: Map<string, string>;
@@ -90,6 +90,15 @@ export class Workspace {
   reset(): void {
     this.files = new Map(this.original);
     this.changed();
+  }
+
+  replace(files: readonly { path: string; text: string }[]): void {
+    this.files = new Map(files.map((f) => [normalizePath(f.path), f.text]));
+    this.changed();
+  }
+
+  snapshot(): { path: string; text: string }[] {
+    return [...this.files].map(([path, text]) => ({ path, text }));
   }
 
   changeOf(path: string): ChangeKind | null {

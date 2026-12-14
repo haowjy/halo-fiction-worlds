@@ -1,24 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AgentMessage } from "@mariozechner/pi-agent-core";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Disclosure, MessageBlock, Prose } from "@/explorer/parts";
-import type { Pair, Side, Task } from "@/explorer/types";
+import { Disclosure, Prose } from "@/explorer/parts";
+import type { Pair, Task } from "@/explorer/types";
 import { ConnectionForm } from "./ConnectionForm";
 import { FileExplorer } from "./FileExplorer";
 import { connectionFor, connectionProblem, type Connection } from "./providers";
 import { useAgent } from "./useAgent";
 import { branchSeed } from "./conversation";
 import { Workspace } from "./workspace";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  loadConversation,
+  saveConversation,
+  clearConversations,
+} from "@/lib/conversations.functions";
+import type { SavedSnapshot } from "@/lib/conversation-schema";
+import { useSettings } from "@/explorer/SettingsContext";
 
 // Kept for the life of the tab so the visitor does not retype it per task. Never stored.
 let rememberedConnection: Connection = connectionFor("openrouter");
@@ -53,7 +62,15 @@ function MessageView({
   results: Map<string, boolean>;
   running: ReadonlySet<string>;
 }) {
-  if (message.role === "recorded") return <MessageBlock message={message.message} />;
+  if (message.role === "recorded")
+    return (
+      <article className="py-3">
+        <header className="mb-2 text-xs font-semibold">
+          {message.message.model ? "Assistant" : "You"}
+        </header>
+        <Prose text={message.message.text} />
+      </article>
+    );
   if (message.role === "toolResult") return null;
   if (message.role === "user") {
     const text =
@@ -63,8 +80,9 @@ function MessageView({
     return (
       <article className="border-t py-4 first:border-t-0 first:pt-0">
         <header className="mb-1.5 text-sm">
-          <span className="font-semibold">{authorName}</span>{" "}
-          <span className="text-muted-foreground">You</span>
+          <span className="font-semibold" title={authorName}>
+            You
+          </span>
         </header>
         <Prose text={text} />
       </article>
@@ -83,7 +101,6 @@ function MessageView({
     <article className="border-t py-4 first:border-t-0 first:pt-0">
       <header className="mb-1.5 text-sm">
         <span className="font-semibold">Assistant</span>{" "}
-        <span className="text-muted-foreground">Model · {message.model}</span>
       </header>
       {prose !== "" && <Prose text={prose} />}
       {calls.length > 0 && (
@@ -126,37 +143,78 @@ function MessageView({
       )}
       {message.stopReason === "error" && (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          The model service returned an error: {message.errorMessage ?? "unknown error"}. If it is a
-          connection error, check the address, model name and key; some services do not accept
-          requests sent straight from a web page.
+          The model request failed. Check your key, model ID, and provider account in Settings.
         </p>
       )}
     </article>
   );
 }
 
-export default function LivePanel({
+export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
+  const load = useServerFn(loadConversation);
+  const saved = useQuery({
+    queryKey: ["conversation", task.slug],
+    queryFn: () => load({ data: { slug: task.slug } }),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+  if (saved.isPending)
+    return (
+      <p role="status" className="p-4 text-sm text-muted-foreground">
+        Opening your conversation…
+      </p>
+    );
+  if (saved.isError)
+    return (
+      <div role="alert" className="p-4 text-sm">
+        <p>Your saved conversation couldn’t be opened.</p>
+        <Button variant="outline" size="sm" onClick={() => void saved.refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  return <ConversationSession task={task} pair={pair} restored={saved.data} />;
+}
+
+function ConversationSession({
   task,
   pair,
-  side,
-  fresh,
-  onRecorded,
+  restored,
 }: {
   task: Task;
   pair: Pair;
-  side: Side;
-  fresh: boolean;
-  onRecorded: () => void;
+  restored: SavedSnapshot | null;
 }) {
-  const seed = useMemo(() => branchSeed(pair, side, fresh), [pair, side, fresh]);
-  const workspace = useMemo(() => new Workspace(seed.files), [seed]);
+  const [initial] = useState(restored);
+  const seed = useMemo(() => branchSeed(pair, "trained", false), [pair]);
+  const initialMessages = useMemo(
+    () => (initial ? (JSON.parse(initial.messages) as AgentMessage[]) : seed.messages),
+    [initial, seed],
+  );
+  const workspace = useMemo(() => {
+    const w = new Workspace(seed.files);
+    if (initial) w.replace(initial.files);
+    return w;
+  }, [seed, initial]);
+  const workspaceVersion = useSyncExternalStore(
+    workspace.subscribe,
+    workspace.getVersion,
+    workspace.getVersion,
+  );
+  const settings = useSettings();
+  const [confirm, setConfirm] = useState<"reset" | "clear" | null>(null);
+  const saveFn = useServerFn(saveConversation);
+  const clearFn = useServerFn(clearConversations);
+  const queryClient = useQueryClient();
+  const save = useMutation({ mutationFn: saveFn });
+  const deleteAll = useMutation({ mutationFn: clearFn });
   const roleplay = /role/i.test(task.kind);
   const authorName = pair.opening.name;
   const systemPrompt = useMemo(
     () => systemPromptFor(task, roleplay, authorName),
     [task, roleplay, authorName],
   );
-  const { snapshot, send, stop, clear } = useAgent(workspace, systemPrompt, seed.messages);
+  const { snapshot, send, stop, clear } = useAgent(workspace, systemPrompt, initialMessages);
 
   const [connection, setConnectionState] = useState<Connection>(rememberedConnection);
   const setConnection = (next: Connection) => {
@@ -174,11 +232,62 @@ export default function LivePanel({
   }, [snapshot.messages]);
   const running = useMemo(() => new Set(snapshot.runningTools), [snapshot.runningTools]);
 
+  const current = useMemo(() => {
+    void workspaceVersion;
+    return { messages: JSON.stringify(snapshot.messages), files: workspace.snapshot() };
+  }, [snapshot.messages, workspace, workspaceVersion]);
+  const fingerprint = JSON.stringify(current);
+  const lastSaved = useRef(
+    JSON.stringify({ messages: JSON.stringify(initialMessages), files: workspace.snapshot() }),
+  );
+  const saveRef = useRef(save.mutate);
+  saveRef.current = save.mutate;
+  useEffect(() => {
+    if (snapshot.running || fingerprint === lastSaved.current) return;
+    const timer = setTimeout(() => {
+      saveRef.current(
+        { data: { slug: task.slug, snapshot: current } },
+        {
+          onSuccess: () => {
+            lastSaved.current = fingerprint;
+            void queryClient.invalidateQueries({
+              queryKey: ["conversation", task.slug],
+              refetchType: "none",
+            });
+          },
+        },
+      );
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [fingerprint, snapshot.running, current, task.slug, queryClient]);
   const shown = snapshot.streaming ? [...snapshot.messages, snapshot.streaming] : snapshot.messages;
   const endRef = useRef<HTMLDivElement>(null);
+  const previousCount = useRef(initialMessages.length);
   useEffect(() => {
-    if (shown.length > 0) endRef.current?.scrollIntoView({ block: "nearest" });
-  });
+    if (shown.length > previousCount.current || snapshot.streaming)
+      endRef.current?.scrollIntoView({ block: "nearest" });
+    previousCount.current = shown.length;
+  }, [shown.length, snapshot.streaming]);
+  const resetData = async () => {
+    if (snapshot.running || save.isPending) return;
+    if (confirm === "clear") {
+      await deleteAll.mutateAsync(undefined);
+      queryClient.removeQueries({ queryKey: ["conversation"], type: "inactive" });
+    } else {
+      await save.mutateAsync({
+        data: { slug: task.slug, snapshot: { ...seed, messages: JSON.stringify(seed.messages) } },
+      });
+    }
+    lastSaved.current = JSON.stringify({
+      messages: JSON.stringify(seed.messages),
+      files: seed.files,
+    });
+    workspace.reset();
+    clear(seed.messages);
+    setDraft("");
+    setConfirm(null);
+    void queryClient.invalidateQueries({ queryKey: ["conversation"], refetchType: "none" });
+  };
 
   const submit = () => {
     const text = draft.trim();
@@ -200,24 +309,88 @@ export default function LivePanel({
           <p className="sr-only">
             You're the author. Ask the AI to write, explore, or edit the world beside you.
           </p>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="ml-auto h-7 text-xs">
-                {problem === null ? "Model connected" : "Set up model"}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Connect your writing partner</DialogTitle>
-                <DialogDescription>
-                  Choose a provider and use your own model key. This session is not saved.
-                </DialogDescription>
+          <span role="status" className="ml-auto text-[11px] text-muted-foreground">
+            {save.isError
+              ? "Not saved"
+              : save.isPending
+                ? "Saving…"
+                : save.isSuccess || initial
+                  ? "Saved for this browser"
+                  : "Seed conversation"}
+          </span>
+          <Dialog
+            open={settings.open}
+            onOpenChange={(open) => {
+              settings.setOpen(open);
+              if (!open) setConfirm(null);
+            }}
+          >
+            <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain sm:max-w-[420px]">
+              <DialogHeader className="text-left">
+                <DialogTitle>Settings</DialogTitle>
+                <DialogDescription>Your model and saved conversations.</DialogDescription>
               </DialogHeader>
               <ConnectionForm
                 value={connection}
                 onChange={setConnection}
                 disabled={snapshot.running}
               />
+              <section className="space-y-3 border-t pt-4">
+                <h3 className="text-sm font-medium">Saved data</h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Conversations and files are saved privately for this browser. New worlds start
+                  from the recorded conversation.
+                </p>
+                {confirm ? (
+                  <div className="space-y-3">
+                    <p className="text-sm">
+                      {confirm === "reset"
+                        ? "Replace this conversation and files with the original seed? Your changes will be lost."
+                        : "Delete every saved conversation for this browser? The current world will return to its original seed."}
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={deleteAll.isPending || save.isPending}
+                        onClick={() => void resetData().catch(() => {})}
+                      >
+                        {confirm === "reset" ? "Confirm reset" : "Confirm clear"}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setConfirm(null)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={snapshot.running || save.isPending}
+                      onClick={() => setConfirm("reset")}
+                    >
+                      Reset to seed
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={snapshot.running || save.isPending}
+                      onClick={() => setConfirm("clear")}
+                    >
+                      Clear saved data
+                    </Button>
+                  </div>
+                )}
+                {(save.isError || deleteAll.isError) && (
+                  <p role="alert" className="text-xs text-destructive">
+                    Couldn’t update saved data. Try again.
+                  </p>
+                )}
+              </section>
+              <DialogClose asChild>
+                <Button className="w-full">Done</Button>
+              </DialogClose>
             </DialogContent>
           </Dialog>
         </header>
@@ -279,26 +452,8 @@ export default function LivePanel({
             }}
           />
           <div className="mt-2 flex items-center justify-between gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={shown.length === 0}
-              onClick={() => {
-                clear();
-                setDraft("");
-              }}
-            >
-              New chat
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={snapshot.running}
-              onClick={onRecorded}
-            >
-              Saved conversation
+            <Button type="button" size="sm" variant="ghost" onClick={() => settings.setOpen(true)}>
+              {problem ? "Add API key" : "Model settings"}
             </Button>
             {snapshot.running ? (
               <Button type="button" size="sm" variant="outline" onClick={stop}>
@@ -312,7 +467,7 @@ export default function LivePanel({
           </div>
           {problem !== null && (
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Connect a model above to send your first message.
+              Add your key in Settings to continue this conversation.
             </p>
           )}
         </form>

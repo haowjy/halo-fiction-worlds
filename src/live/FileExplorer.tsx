@@ -1,13 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FileTreePicker } from "@/explorer/FileTreePicker";
 import { ChangeBadge, Prose } from "@/explorer/parts";
 import type { Workspace } from "./workspace";
 
@@ -21,44 +15,24 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
   const original = current === null ? undefined : workspace.readOriginal(current);
   const text = current === null ? undefined : workspace.read(current);
   const viewingOriginal = kind === "deleted" || (kind === "modified" && showOriginal);
-  const hasChanges = workspace.changes().length > 0;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {current !== null && (
         <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-          <Select
-            value={current}
-            onValueChange={(v) => {
-              setSelected(v);
-              setShowOriginal(false);
-            }}
-          >
-            <SelectTrigger
-              aria-label="Workspace document"
-              className="h-7 min-w-0 flex-1 border-0 px-1 font-mono text-xs shadow-none"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-w-[calc(100vw-2rem)]">
-              {paths.map((path) => (
-                <SelectItem key={path} value={path} className="font-mono text-xs">
-                  {path}
-                  {workspace.changeOf(path) ? ` · ${workspace.changeOf(path)}` : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!hasChanges}
-            onClick={() => {
-              workspace.reset();
-              setShowOriginal(false);
-            }}
-          >
-            Reset workspace
-          </Button>
+          <div className="min-w-0 flex-1">
+            <FileTreePicker
+              label="Workspace document"
+              paths={paths.map((path) => {
+                const note = workspace.changeOf(path);
+                return { path, ...(note ? { note } : {}) };
+              })}
+              value={current}
+              onChange={(v) => {
+                setSelected(v);
+                setShowOriginal(false);
+              }}
+            />
+          </div>
           {kind && <ChangeBadge kind={kind} />}
           {kind === "modified" && (
             <Button
@@ -99,7 +73,7 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
       </ScrollArea>
       <footer className="flex justify-between gap-3 border-t px-3 py-1 text-[11px] text-muted-foreground">
         <span>{workspace.list().length} documents</span>
-        <span>Only in this tab · not saved</span>
+        <span>Private to this browser</span>
       </footer>
     </div>
   );

@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiModelProviderSplatRouteImport } from './routes/api/model/$provider/$'
 import { Route as ApiTinkerChatCompletionsRouteImport } from './routes/api/tinker/chat/completions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiModelProviderSplatRoute = ApiModelProviderSplatRouteImport.update({
+  id: '/api/model/$provider/$',
+  path: '/api/model/$provider/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTinkerChatCompletionsRoute =
@@ -26,27 +32,32 @@ const ApiTinkerChatCompletionsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/model/$provider/$': typeof ApiModelProviderSplatRoute
   '/api/tinker/chat/completions': typeof ApiTinkerChatCompletionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/model/$provider/$': typeof ApiModelProviderSplatRoute
   '/api/tinker/chat/completions': typeof ApiTinkerChatCompletionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/model/$provider/$': typeof ApiModelProviderSplatRoute
   '/api/tinker/chat/completions': typeof ApiTinkerChatCompletionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/tinker/chat/completions'
+  fullPaths: '/' | '/api/model/$provider/$' | '/api/tinker/chat/completions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/tinker/chat/completions'
-  id: '__root__' | '/' | '/api/tinker/chat/completions'
+  to: '/' | '/api/model/$provider/$' | '/api/tinker/chat/completions'
+  id:
+    '__root__' | '/' | '/api/model/$provider/$' | '/api/tinker/chat/completions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiModelProviderSplatRoute: typeof ApiModelProviderSplatRoute
   ApiTinkerChatCompletionsRoute: typeof ApiTinkerChatCompletionsRoute
 }
 
@@ -57,6 +68,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/model/$provider/$': {
+      id: '/api/model/$provider/$'
+      path: '/api/model/$provider/$'
+      fullPath: '/api/model/$provider/$'
+      preLoaderRoute: typeof ApiModelProviderSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tinker/chat/completions': {
@@ -71,6 +89,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiModelProviderSplatRoute: ApiModelProviderSplatRoute,
   ApiTinkerChatCompletionsRoute: ApiTinkerChatCompletionsRoute,
 }
 export const routeTree = rootRouteImport

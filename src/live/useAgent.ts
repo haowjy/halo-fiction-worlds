@@ -32,7 +32,7 @@ export function useAgent(
   const agentRef = useRef<Agent | null>(null);
   // The visitor's key is kept in memory only and handed to pi per request.
   const keyRef = useRef("");
-  const [snapshot, setSnapshot] = useState<AgentSnapshot>(EMPTY);
+  const [snapshot, setSnapshot] = useState<AgentSnapshot>({ ...EMPTY, messages: initialMessages });
 
   useEffect(() => {
     const agent = new Agent({
@@ -95,14 +95,13 @@ export function useAgent(
 
   const stop = useCallback(() => agentRef.current?.abort(), []);
 
-  const clear = useCallback(() => {
+  const clear = useCallback((messages: AgentMessage[] = []) => {
     const agent = agentRef.current;
     if (!agent) return;
     agent.abort();
-    void agent.waitForIdle().then(() => {
-      agent.reset();
-      setSnapshot(EMPTY);
-    });
+    agent.reset();
+    agent.state.messages = messages;
+    setSnapshot({ ...EMPTY, messages });
   }, []);
 
   return { snapshot, send, stop, clear };

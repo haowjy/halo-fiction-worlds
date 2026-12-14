@@ -1,7 +1,8 @@
 import type { Api, Model } from "@mariozechner/pi-ai";
-import { TINKER_BASE_HEADER, TINKER_RELAY_PATH } from "./relay";
+import { MODEL_BASE_HEADER } from "./relay";
 
-export type ProviderId = "openrouter" | "huggingface" | "tinker" | "anthropic" | "openai" | "custom";
+export type ProviderId =
+  "openrouter" | "huggingface" | "tinker" | "anthropic" | "openai" | "custom";
 
 export type Preset = {
   id: ProviderId;
@@ -118,16 +119,13 @@ export function modelLabel(c: Connection): string {
 export function buildModel(c: Connection): Model<Api> {
   const preset = presetOf(c.provider);
   // Called only from the browser, when a run starts.
-  const viaRelay = c.provider === "tinker";
   const model: Model<Api> = {
     id: c.model.trim(),
     name: c.model.trim(),
     api: preset.api,
     provider: c.provider,
-    baseUrl: viaRelay
-      ? `${window.location.origin}${TINKER_RELAY_PATH}`
-      : c.baseUrl.trim().replace(/\/+$/, ""),
-    ...(viaRelay ? { headers: { [TINKER_BASE_HEADER]: c.baseUrl.trim() } } : {}),
+    baseUrl: `${window.location.origin}/api/model/${c.provider}`,
+    headers: { [MODEL_BASE_HEADER]: c.baseUrl.trim() },
     reasoning: false,
     input: ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },

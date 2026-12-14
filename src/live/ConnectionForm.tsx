@@ -1,4 +1,6 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { ChevronRight, KeyRound } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -8,13 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  PRESETS,
-  connectionFor,
-  presetOf,
-  type Connection,
-  type ProviderId,
-} from "./providers";
+import { PRESETS, connectionFor, presetOf, type Connection, type ProviderId } from "./providers";
 
 export function ConnectionForm({
   value,
@@ -26,11 +22,12 @@ export function ConnectionForm({
   disabled: boolean;
 }) {
   const id = useId();
+  const [advanced, setAdvanced] = useState(false);
   const preset = presetOf(value.provider);
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor={`${id}-provider`}>Where the model runs</Label>
+    <div className="space-y-5">
+      <div className="min-w-0 space-y-2">
+        <Label htmlFor={`${id}-provider`}>Provider</Label>
         <Select
           value={value.provider}
           disabled={disabled}
@@ -42,64 +39,79 @@ export function ConnectionForm({
           <SelectContent>
             {PRESETS.map((p) => (
               <SelectItem key={p.id} value={p.id}>
-                {p.label}
+                {p.label.split(" · ")[0]}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor={`${id}-model`}>Model name</Label>
+      <div className="min-w-0 space-y-2">
+        <Label htmlFor={`${id}-key`}>API key</Label>
+        <Input
+          id={`${id}-key`}
+          name="provider-key"
+          type="password"
+          value={value.key}
+          disabled={disabled}
+          placeholder={`Paste your ${preset.keyHint.toLowerCase()}…`}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => onChange({ ...value, key: e.target.value })}
+        />
+      </div>
+      <div className="min-w-0 space-y-2">
+        <Label htmlFor={`${id}-model`}>Model</Label>
         <Input
           id={`${id}-model`}
+          name="model"
           value={value.model}
           disabled={disabled}
-          placeholder={preset.modelHint}
+          placeholder="Enter a model ID…"
           autoComplete="off"
           spellCheck={false}
           className="font-mono text-xs"
           onChange={(e) => onChange({ ...value, model: e.target.value })}
         />
-      </div>
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor={`${id}-url`}>Address</Label>
-        <Input
-          id={`${id}-url`}
-          value={value.baseUrl}
-          disabled={disabled}
-          placeholder="https://…/v1"
-          autoComplete="off"
-          spellCheck={false}
-          className="font-mono text-xs"
-          onChange={(e) => onChange({ ...value, baseUrl: e.target.value })}
-        />
-      </div>
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor={`${id}-key`}>Your key</Label>
-        <Input
-          id={`${id}-key`}
-          type="password"
-          value={value.key}
-          disabled={disabled}
-          placeholder={preset.keyHint}
-          autoComplete="off"
-          spellCheck={false}
-          className="font-mono text-xs"
-          onChange={(e) => onChange({ ...value, key: e.target.value })}
-        />
-      </div>
-      {preset.note && (
-        <p role="note" className="text-xs text-muted-foreground sm:col-span-2">
-          {preset.note}
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Use the exact model ID from your provider. You can use Inkling or another available model.
         </p>
-      )}
-      <p className="text-xs text-muted-foreground sm:col-span-2">
-        Your key is kept only in this browser tab's memory. It is never saved and is gone when
-        you reload.{" "}
-        {value.provider === "tinker"
-          ? "It is sent to Tinker through this site's relay."
-          : "It is sent only to the address above."}
-      </p>
+      </div>
+      <Collapsible open={value.provider === "custom" || advanced} onOpenChange={setAdvanced}>
+        {value.provider !== "custom" && (
+          <CollapsibleTrigger className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            <ChevronRight aria-hidden className={`size-3 ${advanced ? "rotate-90" : ""}`} />
+            Advanced settings
+          </CollapsibleTrigger>
+        )}
+        <CollapsibleContent className="space-y-2 pt-3">
+          <Label htmlFor={`${id}-url`}>API base URL</Label>
+          <Input
+            id={`${id}-url`}
+            name="base-url"
+            type="url"
+            value={value.baseUrl}
+            disabled={disabled}
+            placeholder="https://…/v1"
+            autoComplete="off"
+            spellCheck={false}
+            className="font-mono text-xs"
+            onChange={(e) => onChange({ ...value, baseUrl: e.target.value })}
+          />
+          <p className="text-xs text-muted-foreground">
+            {value.provider === "custom"
+              ? "An OpenAI-compatible address on OpenRouter, Hugging Face, Tinker, or OpenAI. Other hosts are not supported by the secure relay."
+              : "Already filled in for this provider. Change it only if you use a different endpoint."}
+          </p>
+        </CollapsibleContent>
+      </Collapsible>
+      <div className="flex gap-2 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
+        <KeyRound aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <p>
+          Your key stays in memory until you reload; it is never saved. Requests are sent through
+          this app’s server to your provider, without saving your key. Your provider may charge for
+          usage.
+        </p>
+      </div>
     </div>
   );
 }

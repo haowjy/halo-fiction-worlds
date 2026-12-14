@@ -3,13 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FileTreePicker } from "./FileTreePicker";
 import { cn } from "@/lib/utils";
 import {
   classifyChange,
@@ -98,23 +92,7 @@ export function PathSelect({
   value: string;
   onChange: (path: string) => void;
 }) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="w-full min-w-0 font-mono text-xs">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent className="max-w-[calc(100vw-2rem)]">
-        {paths.map((p) => (
-          <SelectItem key={p.path} value={p.path} className="font-mono text-xs">
-            <span className="break-all">
-              {p.path}
-              {p.note ? ` (${p.note})` : ""}
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  return <FileTreePicker label={label} paths={paths} value={value} onChange={onChange} />;
 }
 
 export function MessageBlock({ message, opening }: { message: Message; opening?: boolean }) {
