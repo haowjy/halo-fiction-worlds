@@ -40,10 +40,11 @@ use the editor.
 - Model tools edit only the in-memory `Workspace`; the app saves validated conversation/file snapshots to Cloud. Why: originals in `public/data/` remain immutable and credentials stay out of snapshots.
 
 - `src/explorer/world.ts` owns recorded snapshot merging and manual replay slicing; views must never invent intermediate file states. Why: recordings provide final file changes, not per-message edits.
-- World and conversation surfaces use shadcn/Radix controls with literal escaped text; keep the pi chat transport and do not add AI Elements markdown rendering or a second AI SDK. Why: this is a pi-based stack and recorded/model/file text must remain literal.
+- World and conversation surfaces use shadcn/Radix controls and the shared react-markdown/remark-gfm renderer without raw HTML or embedded images; retain pi transport, not a second AI SDK. Why: rich text must not execute untrusted content or load tracking media.
 - World and chat share a flat split workspace with one divider; use an anchored Popover for world navigation and a Dialog for Settings, not slide-out panels. Why: keep reading space primary and navigation in context.
 
 - The desktop workspace inherits remaining viewport height through a flex/grid shell, with one compact toolbar per pane. Why: avoid guessed offsets and wasted vertical reading space.
+- Collapse panes with hidden mounted content and visible reopen controls, not conditional session mounts. Why: selected files, drafts, streaming and Settings survive collapsing either or both panes.
 - `src/live/conversation.ts` adapts recorded messages for pi and seeds continued branches from final files or fresh branches from starting files. Why: originals remain immutable and history matches document state.
 - `src/explorer/FileTreePicker.tsx` is the shared file picker for recorded and live views, using Radix Popover and nested Collapsibles. Why: keep folder navigation consistent without a permanent rail or drawer.
 

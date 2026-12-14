@@ -1,5 +1,10 @@
 # Current work
 
+- [x] Add independent collapse/reopen controls for world and chat, preserving session state.
+- [x] Keep the usual Settings view compact enough to avoid scrolling.
+- [x] Render safe Markdown in chat and world documents.
+- [x] Check pane combinations, Markdown safety, and desktop/phone layout.
+
 - [x] Replace flat file dropdowns with a shared folder-tree picker in recorded and live views.
 - [x] Move the current session title into the top-bar world picker and remove its separate row, as annotated.
 - [x] Verify folder expansion, file selection, and compact layout.
@@ -9,4 +14,4 @@
 - [x] Send all supported model requests through one allowlisted server relay with visitor keys.
 - [x] Replace About & research with dedicated Settings for model and saved-data controls.
 
-Validation: 19 tests passed; browser checked real hosted save/reload, browser isolation, reset/clear, folder navigation and desktop/tablet/phone layout. Model streaming/tools used a simulated response; live provider credentials were not available.
+Validation: 21 tests passed, including Markdown safety. Browser checked either/both panes collapsing, retained selection and unsent drafts, Settings with both collapsed, real seed Markdown, and scroll-free usual Settings at 843×663 and 390×844. Advanced Settings keeps an overflow fallback for smaller screens.

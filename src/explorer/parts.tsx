@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { FileTreePicker } from "./FileTreePicker";
+import { MarkdownText } from "./MarkdownText";
 import { cn } from "@/lib/utils";
 import {
   classifyChange,
@@ -15,9 +16,9 @@ import {
 } from "./summary";
 import type { Episode, Message, Pair, Result, TraceStep } from "./types";
 
-/** Literal text: never HTML, whitespace kept, long words wrapped. */
+/** Shared safe Markdown for recorded and live messages and world documents. */
 export function Prose({ text, className }: { text: string; className?: string }) {
-  return <div className={cn("prose-text text-foreground", className)}>{text}</div>;
+  return <MarkdownText text={text} {...(className ? { className } : {})} />;
 }
 
 export function FileText({ text }: { text: string }) {

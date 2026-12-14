@@ -25,8 +25,8 @@ export function ConnectionForm({
   const [advanced, setAdvanced] = useState(false);
   const preset = presetOf(value.provider);
   return (
-    <div className="space-y-5">
-      <div className="min-w-0 space-y-2">
+    <div className="space-y-3">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${id}-provider`}>Provider</Label>
         <Select
           value={value.provider}
@@ -45,7 +45,7 @@ export function ConnectionForm({
           </SelectContent>
         </Select>
       </div>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${id}-key`}>API key</Label>
         <Input
           id={`${id}-key`}
@@ -59,7 +59,7 @@ export function ConnectionForm({
           onChange={(e) => onChange({ ...value, key: e.target.value })}
         />
       </div>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-1.5">
         <Label htmlFor={`${id}-model`}>Model</Label>
         <Input
           id={`${id}-model`}
@@ -73,7 +73,7 @@ export function ConnectionForm({
           onChange={(e) => onChange({ ...value, model: e.target.value })}
         />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Use the exact model ID from your provider. You can use Inkling or another available model.
+          Use the exact model ID from your provider.
         </p>
       </div>
       <Collapsible open={value.provider === "custom" || advanced} onOpenChange={setAdvanced}>
@@ -104,12 +104,11 @@ export function ConnectionForm({
           </p>
         </CollapsibleContent>
       </Collapsible>
-      <div className="flex gap-2 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
+      <div className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
         <KeyRound aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         <p>
-          Your key stays in memory until you reload; it is never saved. Requests are sent through
-          this app’s server to your provider, without saving your key. Your provider may charge for
-          usage.
+          Your key is reused until reload, never saved. Requests go through our server to your
+          provider. Provider usage charges may apply.
         </p>
       </div>
     </div>

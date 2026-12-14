@@ -28,6 +28,7 @@ import {
 } from "@/lib/conversations.functions";
 import type { SavedSnapshot } from "@/lib/conversation-schema";
 import { useSettings } from "@/explorer/SettingsContext";
+import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 
 // Kept for the life of the tab so the visitor does not retype it per task. Never stored.
 let rememberedConnection: Connection = connectionFor("openrouter");
@@ -222,6 +223,8 @@ function ConversationSession({
     setConnectionState(next);
   };
   const [draft, setDraft] = useState("");
+  const [worldCollapsed, setWorldCollapsed] = useState(false);
+  const [chatCollapsed, setChatCollapsed] = useState(false);
   const problem = connectionProblem(connection);
 
   const results = useMemo(() => {
@@ -297,11 +300,71 @@ function ConversationSession({
   };
 
   return (
-    <div className="world-chat-grid">
-      <section aria-label="Live world reader" className="workspace-panel flex min-w-0 flex-col">
-        <FileExplorer workspace={workspace} />
+    <div
+      className="world-chat-grid"
+      data-world-collapsed={worldCollapsed}
+      data-chat-collapsed={chatCollapsed}
+    >
+      {worldCollapsed && (
+        <div className="workspace-rail">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Expand world"
+            title="Expand world"
+            aria-expanded={false}
+            aria-controls="world-pane"
+            onClick={() => setWorldCollapsed(false)}
+          >
+            <PanelLeftOpen aria-hidden /> <span className="rail-label">World</span>
+          </Button>
+        </div>
+      )}
+      <section
+        id="world-pane"
+        hidden={worldCollapsed}
+        aria-label="Live world reader"
+        className="workspace-panel flex min-w-0 flex-col"
+      >
+        <FileExplorer
+          workspace={workspace}
+          collapseControl={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7 shrink-0"
+              aria-label="Collapse world"
+              title="Collapse world"
+              aria-expanded={true}
+              aria-controls="world-pane"
+              onClick={() => setWorldCollapsed(true)}
+            >
+              <PanelLeftClose aria-hidden />
+            </Button>
+          }
+        />
       </section>
-      <section aria-label="Live co-writing" className="workspace-panel flex min-w-0 flex-col">
+      {chatCollapsed && (
+        <div className="workspace-rail">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Expand chat"
+            title="Expand chat"
+            aria-expanded={false}
+            aria-controls="chat-pane"
+            onClick={() => setChatCollapsed(false)}
+          >
+            <PanelRightOpen aria-hidden /> <span className="rail-label">Chat</span>
+          </Button>
+        </div>
+      )}
+      <section
+        id="chat-pane"
+        hidden={chatCollapsed}
+        aria-label="Live co-writing"
+        className="workspace-panel flex min-w-0 flex-col"
+      >
         <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-medium">Chat</h3>
@@ -318,6 +381,18 @@ function ConversationSession({
                   ? "Saved for this browser"
                   : "Seed conversation"}
           </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0"
+            aria-label="Collapse chat"
+            title="Collapse chat"
+            aria-expanded={true}
+            aria-controls="chat-pane"
+            onClick={() => setChatCollapsed(true)}
+          >
+            <PanelRightClose aria-hidden />
+          </Button>
           <Dialog
             open={settings.open}
             onOpenChange={(open) => {
@@ -325,7 +400,7 @@ function ConversationSession({
               if (!open) setConfirm(null);
             }}
           >
-            <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain sm:max-w-[420px]">
+            <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] gap-3 overflow-y-auto overscroll-contain p-5 sm:max-w-[480px]">
               <DialogHeader className="text-left">
                 <DialogTitle>Settings</DialogTitle>
                 <DialogDescription>Your model and saved conversations.</DialogDescription>
@@ -335,11 +410,10 @@ function ConversationSession({
                 onChange={setConnection}
                 disabled={snapshot.running}
               />
-              <section className="space-y-3 border-t pt-4">
+              <section className="space-y-2 border-t pt-3">
                 <h3 className="text-sm font-medium">Saved data</h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Conversations and files are saved privately for this browser. New worlds start
-                  from the recorded conversation.
+                  Conversations and files are private to this browser.
                 </p>
                 {confirm ? (
                   <div className="space-y-3">
