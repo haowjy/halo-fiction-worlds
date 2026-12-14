@@ -56,4 +56,5 @@ use the editor.
 
 - Use the shared `workspace-toolbar` style for file and chat pane headers. Why: identical control heights and spacing stay consistent across readers.
 
-- The live split uses the shared resizable-panel controls on desktop, keeping the world mounted when collapsed and the reopen rail outside the group. Why: dragging and keyboard resizing must preserve chat drafts and file selection.
+- The live split uses shared resizable-panel controls on desktop, explicit group height on phones, a mounted world when collapsed, and a reopen rail outside the group. Why: resizing preserves drafts and selection, and the library's inline percentage height otherwise collapses the phone workspace.
+- `src/live/ModelGuide.tsx` shares compact model explanations between the chat toolbar and Settings; distinguish seed recordings from live providers. Why: labels must not imply changing a live model replaces recorded history.

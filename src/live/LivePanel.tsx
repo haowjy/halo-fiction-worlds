@@ -14,6 +14,7 @@ import {
 import { Disclosure, Prose } from "@/explorer/parts";
 import type { Pair, Task } from "@/explorer/types";
 import { ConnectionForm } from "./ConnectionForm";
+import { ModelGuide } from "./ModelGuide";
 import { FileExplorer } from "./FileExplorer";
 import { connectionFor, connectionProblem, type Connection } from "./providers";
 import { useAgent } from "./useAgent";
@@ -313,6 +314,7 @@ function ConversationSession({
     <div className="workspace-split" data-world-collapsed={worldCollapsed}>
       <ResizablePanelGroup
         className="chat-first workspace-resizable"
+        style={{ height: desktop ? "100%" : worldCollapsed ? "38rem" : "76rem" }}
         orientation={desktop ? "horizontal" : "vertical"}
         disabled={!desktop}
         resizeTargetMinimumSize={{ fine: 12, coarse: 24 }}
@@ -326,6 +328,7 @@ function ConversationSession({
             <header className="workspace-toolbar">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-medium">Chat</h3>
+                <ModelGuide seed />
               </div>
               <p className="sr-only">
                 You're the author. Ask the AI to write, explore, or edit the world beside you.

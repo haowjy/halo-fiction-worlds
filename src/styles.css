@@ -484,6 +484,7 @@
   min-width: 0;
   min-height: 0;
   height: 76rem;
+  flex-shrink: 0;
 }
 .workspace-resizable .workspace-panel {
   height: 100%;

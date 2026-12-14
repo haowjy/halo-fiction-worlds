@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PRESETS, connectionFor, presetOf, type Connection, type ProviderId } from "./providers";
+import { ModelGuide } from "./ModelGuide";
 
 export function ConnectionForm({
   value,
@@ -60,7 +61,10 @@ export function ConnectionForm({
         />
       </div>
       <div className="min-w-0 space-y-1.5">
-        <Label htmlFor={`${id}-model`}>Model</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`${id}-model`}>Model</Label>
+          <ModelGuide />
+        </div>
         <Input
           id={`${id}-model`}
           name="model"
