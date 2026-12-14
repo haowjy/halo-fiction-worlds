@@ -3,7 +3,14 @@ import { ChevronRight, ListTree } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import {
   Table,
   TableBody,
@@ -15,15 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useHashSlug, useIndex } from "./data";
 import { Disclosure } from "./parts";
-import {
-  formatReward,
-  groupByWorld,
-  humanize,
-  percent,
-  statusOf,
-  summarize,
-  type Row,
-} from "./summary";
+import { formatReward, groupByWorld, humanize, percent, summarize, type Row } from "./summary";
 import { TaskView } from "./TaskView";
 import { DEFAULT_SLUG, type Mode, type Task } from "./types";
 
@@ -40,18 +39,48 @@ const SHORTCUTS = [
   { label: "45 searches, no edit", slug: "dev4-000--proposed-3" },
 ];
 
-function Header() {
+function Header({ tasks }: { tasks?: Task[] }) {
   return (
-    <header className="border-b">
-      <div className="mx-auto flex max-w-[1500px] flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-2.5 lg:px-6">
-        <h1 className="text-sm font-semibold">Fiction workspace · Inkling-2-Mini / Halo</h1>
-        <nav aria-label="Project links" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {LINKS.map((l) => (
-            <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="text-link">
-              {l.label}
-            </a>
-          ))}
-        </nav>
+    <header className="border-b bg-card">
+      <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-7">
+        <div>
+          <h1 className="font-serif text-xl tracking-tight">
+            Halo <span className="text-muted-foreground">/ Fiction Worlds</span>
+          </h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Explore a world. Follow its story. Make it your own.
+          </p>
+        </div>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="sm">
+              About & research
+            </Button>
+          </SheetTrigger>
+          <SheetContent className="w-[min(44rem,95vw)] overflow-y-auto p-6 sm:max-w-none">
+            <SheetHeader className="p-0 text-left">
+              <SheetTitle>Behind Halo Fiction Worlds</SheetTitle>
+              <SheetDescription>
+                Real recorded writing sessions, plus a space to co-write your own version. The
+                recordings are not live chats.
+              </SheetDescription>
+            </SheetHeader>
+            <nav aria-label="Project links" className="my-5 flex flex-wrap gap-4 text-sm">
+              {LINKS.map((l) => (
+                <a
+                  key={l.label}
+                  href={l.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-link"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </nav>
+            {tasks && <Summary tasks={tasks} />}
+          </SheetContent>
+        </Sheet>
       </div>
     </header>
   );
@@ -118,8 +147,8 @@ function Summary({ tasks }: { tasks: Task[] }) {
   return (
     <section aria-label="All-task summary" className="border-b py-3">
       <p className="text-sm tabular-nums">
-        <span className="font-semibold">All {s.all.n}</span> · {side("Dec 10 baseline", s.all.base)} ·{" "}
-        {side("checkpoint-5", s.all.trained)}
+        <span className="font-semibold">All {s.all.n}</span> · {side("Dec 10 baseline", s.all.base)}{" "}
+        · {side("checkpoint-5", s.all.trained)}
       </p>
       <Disclosure title="Results">
         <ResultsTable rows={[s.all, ...s.kinds, s.paired]} />
@@ -176,7 +205,7 @@ function Rail({
             onOpenChange={(v) =>
               setOpen((o) => (v ? [...o, g.world] : o.filter((w) => w !== g.world)))
             }
-            className="border-b"
+            className="mb-2"
           >
             <CollapsibleTrigger className="flex w-full items-start gap-1.5 rounded-sm px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">
               <ChevronRight
@@ -186,7 +215,7 @@ function Rail({
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{g.label}</span>
                 <span className="path-text block text-muted-foreground">
-                  {g.world} · {g.tasks.length} tasks
+                  {g.tasks.length} writing sessions
                 </span>
               </span>
             </CollapsibleTrigger>
@@ -211,9 +240,6 @@ function Rail({
                         <span className="block text-xs text-muted-foreground">
                           {humanize(t.kind)}
                         </span>
-                        <span className="block text-xs text-muted-foreground">
-                          Dec 10: {statusOf(t.base)} · ckpt-5: {statusOf(t.trained)}
-                        </span>
                       </a>
                     </li>
                   );
@@ -235,66 +261,74 @@ export function Explorer() {
   const [mode, setMode] = useState<Mode>("compare");
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  const tasks = index.status === "ready" ? index.data.tasks : undefined;
+  const task = tasks?.find((t) => t.slug === slug) ?? null;
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
-      <Header />
-      <div className="mx-auto max-w-[1500px] px-4 lg:px-6">
-        {index.status === "loading" && <StatusLine message="Loading the task index…" />}
-        {index.status === "error" && (
-          <StatusLine message={index.message} onRetry={() => setIndexNonce((n) => n + 1)} />
+    <div className="min-h-screen bg-background text-foreground">
+      <Header {...(tasks ? { tasks } : {})} />
+      <div className="mx-auto max-w-[1800px]">
+        {index.status === "loading" && (
+          <div className="px-7">
+            <StatusLine message="Opening the worlds…" />
+          </div>
         )}
-        {index.status === "ready" &&
-          (() => {
-            const tasks = index.data.tasks;
-            const task = tasks.find((t) => t.slug === slug) ?? null;
-            return (
-              <>
-                <Summary tasks={tasks} />
-                <div className="lg:grid lg:grid-cols-[255px_minmax(0,1fr)] lg:gap-8">
-                  <aside className="hidden lg:block">
-                    <ScrollArea className="sticky top-0 h-screen py-2 pr-2">
-                      <Rail tasks={tasks} current={slug} />
-                    </ScrollArea>
-                  </aside>
-                  <main className="min-w-0 py-4">
-                    <div className="mb-3 lg:hidden">
-                      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-                        <SheetTrigger asChild>
-                          <Button variant="outline" size="sm">
-                            <ListTree aria-hidden />
-                            Choose a task
-                          </Button>
-                        </SheetTrigger>
-                        <SheetContent side="left" className="w-[min(22rem,90vw)] overflow-y-auto p-4">
-                          <SheetHeader className="p-0 text-left">
-                            <SheetTitle>Tasks by world</SheetTitle>
-                            <SheetDescription>
-                              {tasks.length} tasks. Pick one to read its runs.
-                            </SheetDescription>
-                          </SheetHeader>
-                          <Rail tasks={tasks} current={slug} onNavigate={() => setSheetOpen(false)} />
-                        </SheetContent>
-                      </Sheet>
-                    </div>
-                    {task ? (
-                      <TaskView key={task.slug} task={task} mode={mode} onModeChange={setMode} />
-                    ) : (
-                      <div role="status" className="py-6">
-                        <h2 className="text-lg font-semibold">Task not found</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          No task in the index matches{" "}
-                          <span className="path-text">#{slug}</span>.
-                        </p>
-                        <a href={`#${DEFAULT_SLUG}`} className="mt-3 inline-block text-sm text-link">
-                          Return to the opening scene
-                        </a>
-                      </div>
-                    )}
-                  </main>
+        {index.status === "error" && (
+          <div className="px-7">
+            <StatusLine message={index.message} onRetry={() => setIndexNonce((n) => n + 1)} />
+          </div>
+        )}
+        {tasks && (
+          <div className="xl:grid xl:grid-cols-[220px_minmax(0,1fr)]">
+            <aside className="hidden border-r bg-sidebar xl:block">
+              <ScrollArea className="sticky top-0 h-[calc(100dvh-5.5rem)] px-4 py-6">
+                <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                  Your next world
+                </p>
+                <p className="mb-5 text-xs text-muted-foreground">
+                  Pick a place, then a writing session.
+                </p>
+                <Rail tasks={tasks} current={slug} />
+              </ScrollArea>
+            </aside>
+            <main className="min-w-0 px-4 py-5 sm:px-6">
+              <div className="mb-4 flex items-center justify-between gap-3 xl:hidden">
+                <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+                  <SheetTrigger asChild>
+                    <Button variant="outline" size="sm">
+                      <ListTree aria-hidden />
+                      Choose a world
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-[min(22rem,90vw)] overflow-y-auto p-5">
+                    <SheetHeader className="mb-5 p-0 text-left">
+                      <SheetTitle>Explore the worlds</SheetTitle>
+                      <SheetDescription>
+                        Choose a world and a writing session to begin.
+                      </SheetDescription>
+                    </SheetHeader>
+                    <Rail tasks={tasks} current={slug} onNavigate={() => setSheetOpen(false)} />
+                  </SheetContent>
+                </Sheet>
+                <span className="text-xs text-muted-foreground">
+                  Read or co-write · your choice
+                </span>
+              </div>
+              {task ? (
+                <TaskView key={task.slug} task={task} mode={mode} onModeChange={setMode} />
+              ) : (
+                <div role="status" className="py-6">
+                  <h2 className="text-lg font-semibold">World session not found</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    No session matches <span className="path-text">#{slug}</span>.
+                  </p>
+                  <a href={`#${DEFAULT_SLUG}`} className="mt-3 inline-block text-sm text-link">
+                    Return to the opening scene
+                  </a>
                 </div>
-              </>
-            );
-          })()}
+              )}
+            </main>
+          </div>
+        )}
       </div>
     </div>
   );

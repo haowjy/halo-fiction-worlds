@@ -119,17 +119,17 @@ export function PathSelect({
 
 export function MessageBlock({ message, opening }: { message: Message; opening?: boolean }) {
   return (
-    <article className="border-t py-4 first:border-t-0 first:pt-0">
+    <article
+      className={cn("rounded-lg", message.model ? "py-1" : "border bg-secondary/60 px-4 py-3")}
+    >
       <header className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
         <span className="font-semibold">{message.name}</span>
         <span className="text-muted-foreground">
-          {message.model ? "Model" : "Simulated speaker"}
+          {message.model ? "AI writer" : "Author"}
           {opening ? " · Opening" : ""}
         </span>
         {message.privateTo.length > 0 && (
-          <span className="text-muted-foreground">
-            Private to: {message.privateTo.join(", ")}
-          </span>
+          <span className="text-muted-foreground">Private to: {message.privateTo.join(", ")}</span>
         )}
       </header>
       <Prose text={message.text} />
@@ -170,7 +170,7 @@ export function traceTitle(trace: TraceStep[], episode: Episode): string {
 export function Trace({ trace, episode }: { trace: TraceStep[]; episode: Episode }) {
   return (
     <div className="mt-4 border-t pt-2">
-      <Disclosure title={traceTitle(trace, episode)} defaultOpen>
+      <Disclosure title={traceTitle(trace, episode)}>
         <ol className="space-y-2">
           {trace.map((step) => (
             <li key={step.index} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2 text-sm">
@@ -351,15 +351,15 @@ export function ScoresNote() {
         14 unsolved base episodes skipped judge regrading.
       </p>
       <p>
-        A length cutoff means a turn hit its limit; a run can still finish. The checkpoint-5 run stops at
-        the fourth length cutoff; the Dec 10 baseline used a different limit. One model call can invoke several
-        tools.
+        A length cutoff means a turn hit its limit; a run can still finish. The checkpoint-5 run
+        stops at the fourth length cutoff; the Dec 10 baseline used a different limit. One model
+        call can invoke several tools.
       </p>
       <p>
         DeepSeek-V4.1-Flash grades canon (−0.7) and request met (−0.3); GLM-5.2 grades delivery
-        (−0.6) and clarity (−0.25); MELD costs up to 0.20. Conduct is logged only. The
-        contributions above are the recorded terms, not weights reapplied here. "Not recorded" is
-        not zero, and a zero contribution doesn't prove a judge passed.
+        (−0.6) and clarity (−0.25); MELD costs up to 0.20. Conduct is logged only. The contributions
+        above are the recorded terms, not weights reapplied here. "Not recorded" is not zero, and a
+        zero contribution doesn't prove a judge passed.
       </p>
     </div>
   );

@@ -38,3 +38,6 @@ use the editor.
 - The visitor's provider key lives in memory only (module variable and a ref) and goes straight to the provider through pi, except for providers that block browser requests, which go through a relay route under `src/routes/api/`. Why: no key may be stored or logged.
 - A relay route forwards only to its provider's own host (allowlist in `src/live/relay.ts`), adds no credentials of ours, and stores and logs nothing. Why: it must not become an open proxy or a place keys leak.
 - Model tools act only on the in-memory `Workspace`. Why: nothing the model writes may reach `public/data/` or a server.
+
+- `src/explorer/world.ts` owns recorded snapshot merging and manual replay slicing; views must never invent intermediate file states. Why: recordings provide final file changes, not per-message edits.
+- World and conversation surfaces use shadcn/Radix controls with literal escaped text; keep the pi chat transport and do not add AI Elements markdown rendering or a second AI SDK. Why: this is a pi-based stack and recorded/model/file text must remain literal.

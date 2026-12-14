@@ -43,7 +43,10 @@ export type Mode = "compare" | "cowrite";
 
 export const SIDES: readonly Side[] = ["base", "trained"];
 export const SIDE_LABEL: Record<Side, { short: string; long: string }> = {
-  base: { short: "Dec 10 baseline", long: "Dec 10 baseline · base Inkling-2-Mini, earlier settings" },
-  trained: { short: "checkpoint-5", long: "checkpoint-5 · behaves like base" },
+  base: {
+    short: "Original version",
+    long: "Dec 10 baseline · base Inkling-2-Mini, earlier settings",
+  },
+  trained: { short: "Halo version", long: "checkpoint-5 · behaves like base" },
 };
 export const DEFAULT_SLUG = "devtavern6-001--proposed-2";

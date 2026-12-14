@@ -81,11 +81,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Fiction workspace · Inkling-2-Mini / Halo" },
-      { name: "description", content: "Explore eight fiction worlds, read recorded co-writing runs on 41 tasks, and co-write live with Inkling-2-Mini." },
+      { title: "Halo Fiction Worlds" },
+      {
+        name: "description",
+        content:
+          "Explore fictional worlds, read the conversations that shaped them, and co-write your own version with AI.",
+      },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Fiction workspace · Inkling-2-Mini / Halo" },
-      { property: "og:description", content: "Explore eight fiction worlds, read recorded co-writing runs on 41 tasks, and co-write live with Inkling-2-Mini." },
+      { property: "og:title", content: "Halo Fiction Worlds" },
+      {
+        property: "og:description",
+        content:
+          "Explore fictional worlds, read the conversations that shaped them, and co-write your own version with AI.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

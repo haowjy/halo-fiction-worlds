@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Explorer } from "@/explorer/Explorer";
 
-const TITLE = "Fiction workspace · Inkling-2-Mini / Halo";
+const TITLE = "Halo Fiction Worlds";
 const DESCRIPTION =
-  "Explore eight fiction worlds, read recorded co-writing runs on 41 tasks, and co-write live with Inkling-2-Mini.";
+  "Explore fictional worlds, read the conversations that shaped them, and co-write your own version with AI.";
 
 export const Route = createFileRoute("/")({
   head: () => ({

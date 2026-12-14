@@ -1,8 +1,14 @@
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ChangeBadge, Prose } from "@/explorer/parts";
-import { cn } from "@/lib/utils";
 import type { Workspace } from "./workspace";
 
 export function FileExplorer({ workspace }: { workspace: Workspace }) {
@@ -16,13 +22,17 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
   const text = current === null ? undefined : workspace.read(current);
   const viewingOriginal = kind === "deleted" || (kind === "modified" && showOriginal);
   const hasChanges = workspace.changes().length > 0;
-
   return (
-    <div className="min-w-0">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">Files ({workspace.list().length})</h4>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+        <div>
+          <h4 className="text-sm font-semibold">Your world</h4>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Drafts and notes · changes appear as you chat
+          </p>
+        </div>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           disabled={!hasChanges}
           onClick={() => {
@@ -32,75 +42,77 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
         >
           Reset workspace
         </Button>
-      </div>
-      {paths.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          This task has no starting files. Files the model creates will appear here.
-        </p>
-      ) : (
-        <ScrollArea className="max-h-56 rounded-sm border">
-          <ul aria-label="Workspace files">
-            {paths.map((path) => {
-              const change = workspace.changeOf(path);
-              const active = path === current;
-              return (
-                <li key={path} className="border-b last:border-b-0">
-                  <button
-                    type="button"
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => {
-                      setSelected(path);
-                      setShowOriginal(false);
-                    }}
-                    className={cn(
-                      "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 py-1.5 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-                      active && "bg-accent",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "path-text min-w-0",
-                        change === "deleted" && "line-through",
-                        active && "font-semibold",
-                      )}
-                    >
-                      {path}
-                    </span>
-                    {change && <ChangeBadge kind={change} />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </ScrollArea>
-      )}
-
+      </header>
       {current !== null && (
-        <div className="mt-3">
-          <div className="mb-1.5 flex flex-wrap items-center gap-2 text-sm">
-            <span className="path-text min-w-0 font-semibold">{current}</span>
-            {kind && <ChangeBadge kind={kind} />}
-            {kind === "modified" && (
-              <Button
-                variant="outline"
-                size="sm"
-                aria-pressed={showOriginal}
-                onClick={() => setShowOriginal((v) => !v)}
-              >
-                {showOriginal ? "Show current" : "Original"}
-              </Button>
-            )}
-          </div>
-          {kind === "deleted" && (
-            <p className="mb-1.5 text-xs text-muted-foreground">
-              Deleted in this session. Showing the original text.
-            </p>
+        <div className="flex flex-wrap items-center gap-2 border-b px-5 py-3">
+          <Select
+            value={current}
+            onValueChange={(v) => {
+              setSelected(v);
+              setShowOriginal(false);
+            }}
+          >
+            <SelectTrigger
+              aria-label="Workspace document"
+              className="min-w-0 flex-1 font-mono text-xs"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="max-w-[calc(100vw-2rem)]">
+              {paths.map((path) => (
+                <SelectItem key={path} value={path} className="font-mono text-xs">
+                  {path}
+                  {workspace.changeOf(path) ? ` · ${workspace.changeOf(path)}` : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {kind && <ChangeBadge kind={kind} />}
+          {kind === "modified" && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={showOriginal}
+              onClick={() => setShowOriginal((v) => !v)}
+            >
+              {showOriginal ? "Show current" : "Original"}
+            </Button>
           )}
-          <div className="max-h-[28rem] overflow-y-auto rounded-sm border bg-card px-3 py-2">
-            <Prose text={(viewingOriginal ? original : text) ?? ""} className="text-[15px]" />
-          </div>
         </div>
       )}
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="mx-auto max-w-[72ch] px-6 py-8 sm:px-9 sm:py-10">
+          {current === null ? (
+            <div className="py-10">
+              <p className="mb-4 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                A blank page, full of possibility
+              </p>
+              <h5 className="mb-4 font-serif text-3xl">This world starts with you.</h5>
+              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                This session has no starting documents. Ask your writing partner to create a draft
+                or working notes, and they will appear here.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="mb-5 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                {viewingOriginal ? "Original version" : "Your live workspace"}
+              </p>
+              <h5 className="mb-6 font-serif text-2xl">{current.split("/").pop()}</h5>
+              {kind === "deleted" && (
+                <p className="mb-4 text-xs text-muted-foreground">
+                  Deleted in this session. Showing the original text.
+                </p>
+              )}
+              <Prose text={(viewingOriginal ? original : text) ?? ""} />
+            </>
+          )}
+        </div>
+      </ScrollArea>
+      <footer className="flex justify-between gap-3 border-t px-5 py-3 text-xs text-muted-foreground">
+        <span>{workspace.list().length} documents</span>
+        <span>Only in this tab · not saved</span>
+      </footer>
     </div>
   );
 }

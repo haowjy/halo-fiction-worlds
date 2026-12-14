@@ -1,98 +1,144 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
-import { ChangedFiles, Conversation, Outcome, Scores, ScoresNote, Trace } from "./parts";
-import { SIDES, SIDE_LABEL, type Pair, type Side, type Task } from "./types";
+import { Disclosure, MessageBlock, Outcome, Scores, ScoresNote, Trace } from "./parts";
+import { replayMessages } from "./world";
+import { WorldReader } from "./WorldReader";
+import { SIDE_LABEL, type Pair, type Side, type Task } from "./types";
 
 export function Compare({ task, pair }: { task: Task; pair: Pair }) {
+  const [side, setSide] = useState<Side>("trained");
+  const [count, setCount] = useState(2);
   const [view, setView] = useState("conversation");
-  const [mobileSide, setMobileSide] = useState<Side>("base");
-
-  const columns = (render: (side: Side) => ReactNode) => (
-    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-      {SIDES.map((side) => (
-        <section
-          key={side}
-          aria-label={SIDE_LABEL[side].long}
-          className={cn("min-w-0", side !== mobileSide && "hidden lg:block")}
-        >
-          {render(side)}
-        </section>
-      ))}
-    </div>
-  );
-
+  const episode = pair[side];
+  const total = episode.messages.length + 1;
+  const shown = replayMessages(pair.opening, episode.messages, count);
   return (
-    <div>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Recorded evaluations, not live runs. checkpoint-5 behaves like base Inkling-2-Mini, and the
-        Dec 10 baseline used earlier eval settings, so differences between the columns aren't a
-        training effect. To run both under the same settings, use{" "}
-        <span className="path-text">scripts/writing_assistant/reproduce_eval.sh</span>.
-      </p>
-
-      <div className="grid grid-cols-2 gap-x-4 border-y py-3 lg:gap-x-8">
-        {SIDES.map((side) => (
-          <div key={side} className="min-w-0">
-            <h3 className="mb-1.5 text-sm font-semibold">
-              <span className="lg:hidden">{SIDE_LABEL[side].short}</span>
-              <span className="hidden lg:inline">{SIDE_LABEL[side].long}</span>
-            </h3>
-            <Outcome result={task[side]} />
+    <div className="world-chat-grid">
+      <WorldReader key={side} pair={pair} side={side} />
+      <section
+        aria-label="Recorded conversation"
+        className="workspace-panel flex min-w-0 flex-col bg-background"
+      >
+        <header className="border-b px-5 py-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Conversation</h3>
+            <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] text-muted-foreground">
+              Recorded
+            </span>
           </div>
-        ))}
-      </div>
-
-      <Tabs value={view} onValueChange={setView} className="mt-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList>
-            <TabsTrigger value="conversation">Conversation</TabsTrigger>
-            <TabsTrigger value="files">Changed files</TabsTrigger>
-            <TabsTrigger value="scores">Scores</TabsTrigger>
-          </TabsList>
-          <div role="group" aria-label="Run shown in detail" className="flex gap-1 lg:hidden">
-            {SIDES.map((side) => (
-              <Button
-                key={side}
-                size="sm"
-                variant={side === mobileSide ? "default" : "outline"}
-                aria-pressed={side === mobileSide}
-                onClick={() => setMobileSide(side)}
-              >
-                {SIDE_LABEL[side].short}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        <TabsContent value="conversation" className="mt-4">
-          <p className="mb-4 text-sm text-muted-foreground">
-            Each run's messages are shown in its own order, not aligned turn by turn. The opening
-            above is shared; simulated author follow-ups can differ between runs, and roleplay
-            tasks include characters.
+          <Select
+            value={side}
+            onValueChange={(v) => {
+              setSide(v as Side);
+              setCount(2);
+            }}
+          >
+            <SelectTrigger aria-label="Recorded version" className="w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="trained">{SIDE_LABEL.trained.short}</SelectItem>
+              <SelectItem value="base">{SIDE_LABEL.base.short}</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            Read how the author and AI built this world. Nothing here is live.
           </p>
-          {columns((side) => (
-            <>
-              <Conversation episode={pair[side]} truncated={task[side].truncated} />
-              {side === "trained" && pair.trace && (
-                <Trace trace={pair.trace} episode={pair.trained} />
+        </header>
+        <Tabs value={view} onValueChange={setView} className="flex min-h-0 flex-1 flex-col gap-0">
+          <TabsList className="mx-5 mt-3 self-start" aria-label="Conversation details">
+            <TabsTrigger value="conversation">Messages</TabsTrigger>
+            <TabsTrigger value="details">Behind the scenes</TabsTrigger>
+          </TabsList>
+          <TabsContent value="conversation" className="mt-0 flex min-h-0 flex-1 flex-col">
+            <ScrollArea className="min-h-0 flex-1">
+              <div
+                aria-label="Conversation messages"
+                className="chat-transcript space-y-5 px-5 py-6"
+              >
+                {shown.map((message, i) => (
+                  <MessageBlock key={`${side}-${i}`} message={message} opening={i === 0} />
+                ))}
+                {shown.length === total && task[side].truncated && (
+                  <p className="text-xs text-caution">
+                    This recording ends before the run finished.
+                  </p>
+                )}
+              </div>
+            </ScrollArea>
+            <footer className="space-y-3 border-t bg-card px-5 py-4">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Message {shown.length} of {total}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Restart conversation"
+                  onClick={() => setCount(1)}
+                >
+                  <RotateCcw aria-hidden className="size-3.5" /> Restart
+                </Button>
+              </div>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label="Previous message"
+                  disabled={shown.length <= 1}
+                  onClick={() => setCount((c) => Math.max(1, Math.min(c, total) - 1))}
+                >
+                  <ChevronLeft aria-hidden />
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={shown.length === total}
+                  onClick={() => setCount((c) => Math.min(total, c + 1))}
+                >
+                  {shown.length === total ? "End of conversation" : "Next message"}
+                  <ChevronRight aria-hidden />
+                </Button>
+              </div>
+              {shown.length < total && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto w-full py-0"
+                  onClick={() => setCount(total)}
+                >
+                  Read the whole conversation
+                </Button>
               )}
-            </>
-          ))}
-        </TabsContent>
-        <TabsContent value="files" className="mt-4">
-          {columns((side) => (
-            <ChangedFiles episode={pair[side]} pair={pair} />
-          ))}
-        </TabsContent>
-        <TabsContent value="scores" className="mt-4">
-          {columns((side) => (
-            <Scores episode={pair[side]} />
-          ))}
-          <ScoresNote />
-        </TabsContent>
-      </Tabs>
+            </footer>
+          </TabsContent>
+          <TabsContent value="details" className="mt-0 min-h-0 flex-1">
+            <ScrollArea className="h-full">
+              <div className="space-y-5 px-5 py-6">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {SIDE_LABEL[side].long}. These recordings used different evaluation settings;
+                  differences are not evidence of a training effect.
+                </p>
+                <Outcome result={task[side]} />
+                <Scores episode={episode} />
+                {side === "trained" && pair.trace && <Trace trace={pair.trace} episode={episode} />}
+                <Disclosure title="How the evaluation works">
+                  <ScoresNote />
+                </Disclosure>
+              </div>
+            </ScrollArea>
+          </TabsContent>
+        </Tabs>
+      </section>
     </div>
   );
 }
