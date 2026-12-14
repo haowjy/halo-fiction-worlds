@@ -26,8 +26,9 @@ export function Compare({ task, pair }: { task: Task; pair: Pair }) {
   return (
     <div>
       <p className="mb-4 text-sm text-muted-foreground">
-        Recorded evaluations, not live runs. Both columns are effectively the same model under two
-        harnesses. Reproduce the Halo run with{" "}
+        Recorded evaluations, not live runs. checkpoint-5 behaves like base Inkling-2-Mini, and the
+        Dec 10 baseline used earlier eval settings, so differences between the columns aren't a
+        training effect. To run both under the same settings, use{" "}
         <span className="path-text">scripts/writing_assistant/reproduce_eval.sh</span>.
       </p>
 

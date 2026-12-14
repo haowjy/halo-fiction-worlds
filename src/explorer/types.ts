@@ -37,13 +37,13 @@ export type Pair = {
   trace: null | TraceStep[];
 };
 
-/** Data keys: base = Hosted run, trained = Halo run. */
+/** Data keys: base = Dec 10 baseline run, trained = checkpoint-5 run. */
 export type Side = "base" | "trained";
 export type Mode = "compare" | "cowrite";
 
 export const SIDES: readonly Side[] = ["base", "trained"];
 export const SIDE_LABEL: Record<Side, { short: string; long: string }> = {
-  base: { short: "Hosted", long: "Hosted · base Inkling-2-Mini" },
-  trained: { short: "Halo", long: "Halo · checkpoint-5 (≈ base)" },
+  base: { short: "Dec 10 baseline", long: "Dec 10 baseline · base Inkling-2-Mini, earlier settings" },
+  trained: { short: "checkpoint-5", long: "checkpoint-5 · behaves like base" },
 };
 export const DEFAULT_SLUG = "devtavern6-001--proposed-2";

@@ -351,8 +351,8 @@ export function ScoresNote() {
         14 unsolved base episodes skipped judge regrading.
       </p>
       <p>
-        A length cutoff means a turn hit its limit; a run can still finish. The Halo run stops at
-        the fourth length cutoff; Hosted used a different limit. One model call can invoke several
+        A length cutoff means a turn hit its limit; a run can still finish. The checkpoint-5 run stops at
+        the fourth length cutoff; the Dec 10 baseline used a different limit. One model call can invoke several
         tools.
       </p>
       <p>

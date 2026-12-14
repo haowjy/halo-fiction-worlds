@@ -81,12 +81,12 @@ function ResultsTable({ rows }: { rows: Row[] }) {
         <TableHeader>
           <TableRow>
             <TableHead>Tasks</TableHead>
-            <TableHead className="text-right">Hosted solved</TableHead>
-            <TableHead className="text-right">Hosted truncated</TableHead>
-            <TableHead className="text-right">Hosted mean reward</TableHead>
-            <TableHead className="text-right">Halo solved</TableHead>
-            <TableHead className="text-right">Halo truncated</TableHead>
-            <TableHead className="text-right">Halo mean reward</TableHead>
+            <TableHead className="text-right">Dec 10 solved</TableHead>
+            <TableHead className="text-right">Dec 10 truncated</TableHead>
+            <TableHead className="text-right">Dec 10 mean reward</TableHead>
+            <TableHead className="text-right">ckpt-5 solved</TableHead>
+            <TableHead className="text-right">ckpt-5 truncated</TableHead>
+            <TableHead className="text-right">ckpt-5 mean reward</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -118,23 +118,22 @@ function Summary({ tasks }: { tasks: Task[] }) {
   return (
     <section aria-label="All-task summary" className="border-b py-3">
       <p className="text-sm tabular-nums">
-        <span className="font-semibold">All {s.all.n}</span> · {side("Hosted", s.all.base)} ·{" "}
-        {side("Halo", s.all.trained)}
+        <span className="font-semibold">All {s.all.n}</span> · {side("Dec 10 baseline", s.all.base)} ·{" "}
+        {side("checkpoint-5", s.all.trained)}
       </p>
       <Disclosure title="Results">
         <ResultsTable rows={[s.all, ...s.kinds, s.paired]} />
         <div className="mt-3 max-w-[75ch] space-y-2 text-sm text-muted-foreground">
           <p>
-            The LoRA trained with a learning rate too low for LoRA, so its change sits below bf16
-            rounding and checkpoint-5 behaves like base. The gaps between columns come from the
-            harnesses and sampling, not training: Hosted ran base Inkling-2-Mini with a 64
-            model-call cap; Halo ran checkpoint-5 with 48 calls, length-cutoff recovery and a loop
-            breaker (65k context, 32k per turn). Same weights, build_world 1/8 vs 5/8.
+            The LoRA was trained at a full fine-tuning learning rate, so its update sits below bf16
+            rounding and checkpoint-5 behaves like base. The Dec 10 baseline ran base Inkling-2-Mini
+            before training with earlier eval settings, so the gaps between the columns aren't a
+            training effect.
           </p>
           <p>
             Paired {s.paired.n} excludes any task where either run or the GLM-5.2 reference
-            truncated. One run each; these worlds weren't used for training. Hosted runs were
-            regraded with the Halo judges where eligible. The writeup reports seven judge calls
+            truncated. One run each; these worlds weren't used for training. Dec 10 baseline runs
+            were regraded with the same judges where eligible. The writeup reports seven judge calls
             ran out of tokens and gave no penalty, separate from skipped episodes.
           </p>
         </div>
@@ -213,7 +212,7 @@ function Rail({
                           {humanize(t.kind)}
                         </span>
                         <span className="block text-xs text-muted-foreground">
-                          Hosted: {statusOf(t.base)} · Halo: {statusOf(t.trained)}
+                          Dec 10: {statusOf(t.base)} · ckpt-5: {statusOf(t.trained)}
                         </span>
                       </a>
                     </li>

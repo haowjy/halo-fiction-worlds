@@ -21,8 +21,8 @@ export function CoWrite({ task, pair }: { task: Task; pair: Pair }) {
         </ClientOnly>
       </section>
 
-      <section aria-label="Recorded Halo run" className="min-w-0">
-        <h3 className="text-sm font-semibold">Recorded · Halo run</h3>
+      <section aria-label="Recorded checkpoint-5 run" className="min-w-0">
+        <h3 className="text-sm font-semibold">Recorded · checkpoint-5 run</h3>
         <p className="mt-1 mb-3 text-sm text-muted-foreground">
           This recording follows the original opening, not live edits.
         </p>
