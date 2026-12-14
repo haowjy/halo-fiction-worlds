@@ -42,3 +42,6 @@ use the editor.
 - `src/explorer/world.ts` owns recorded snapshot merging and manual replay slicing; views must never invent intermediate file states. Why: recordings provide final file changes, not per-message edits.
 - World and conversation surfaces use shadcn/Radix controls with literal escaped text; keep the pi chat transport and do not add AI Elements markdown rendering or a second AI SDK. Why: this is a pi-based stack and recorded/model/file text must remain literal.
 - World and chat share a flat split workspace with one divider; use an anchored Popover for world navigation and a Dialog for research, not slide-out panels. Why: keep reading space primary and navigation in context.
+
+- The desktop workspace inherits remaining viewport height through a flex/grid shell, with one compact toolbar per pane. Why: avoid guessed offsets and wasted vertical reading space.
+- `src/live/conversation.ts` adapts recorded messages for pi and seeds continued branches from final files or fresh branches from starting files. Why: originals remain immutable and history matches document state.

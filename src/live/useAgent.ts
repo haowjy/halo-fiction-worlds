@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Agent, type AgentMessage } from "@mariozechner/pi-agent-core";
 import { buildModel, type Connection } from "./providers";
 import { createTools } from "./tools";
+import { providerHistory } from "./conversation";
 import type { Workspace } from "./workspace";
 
 /** Model calls allowed for one author message, so a looping model stops by itself. */
@@ -23,7 +24,11 @@ const EMPTY: AgentSnapshot = {
   notice: null,
 };
 
-export function useAgent(workspace: Workspace, systemPrompt: string) {
+export function useAgent(
+  workspace: Workspace,
+  systemPrompt: string,
+  initialMessages: AgentMessage[],
+) {
   const agentRef = useRef<Agent | null>(null);
   // The visitor's key is kept in memory only and handed to pi per request.
   const keyRef = useRef("");
@@ -31,11 +36,18 @@ export function useAgent(workspace: Workspace, systemPrompt: string) {
 
   useEffect(() => {
     const agent = new Agent({
-      initialState: { systemPrompt, tools: createTools(workspace), thinkingLevel: "off" },
+      initialState: {
+        systemPrompt,
+        messages: initialMessages,
+        tools: createTools(workspace),
+        thinkingLevel: "off",
+      },
+      convertToLlm: providerHistory,
       getApiKey: () => keyRef.current || undefined,
       toolExecution: "sequential",
     });
     agentRef.current = agent;
+    setSnapshot({ ...EMPTY, messages: initialMessages });
     let calls = 0;
     let notice: string | null = null;
 
@@ -65,7 +77,7 @@ export function useAgent(workspace: Workspace, systemPrompt: string) {
       agent.abort();
       agentRef.current = null;
     };
-  }, [workspace, systemPrompt]);
+  }, [workspace, systemPrompt, initialMessages]);
 
   const send = useCallback((text: string, connection: Connection) => {
     const agent = agentRef.current;

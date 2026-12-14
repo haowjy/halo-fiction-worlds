@@ -24,25 +24,8 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
   const hasChanges = workspace.changes().length > 0;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-        <div>
-          <h4 className="text-sm font-semibold">Your world</h4>
-          <p className="sr-only">Drafts and notes · changes appear as you chat</p>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!hasChanges}
-          onClick={() => {
-            workspace.reset();
-            setShowOriginal(false);
-          }}
-        >
-          Reset workspace
-        </Button>
-      </header>
       {current !== null && (
-        <div className="flex flex-wrap items-center gap-2 border-b px-5 pb-3">
+        <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
           <Select
             value={current}
             onValueChange={(v) => {
@@ -52,7 +35,7 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
           >
             <SelectTrigger
               aria-label="Workspace document"
-              className="min-w-0 flex-1 font-mono text-xs"
+              className="h-7 min-w-0 flex-1 border-0 px-1 font-mono text-xs shadow-none"
             >
               <SelectValue />
             </SelectTrigger>
@@ -65,6 +48,17 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
               ))}
             </SelectContent>
           </Select>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!hasChanges}
+            onClick={() => {
+              workspace.reset();
+              setShowOriginal(false);
+            }}
+          >
+            Reset workspace
+          </Button>
           {kind && <ChangeBadge kind={kind} />}
           {kind === "modified" && (
             <Button
@@ -79,7 +73,7 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
         </div>
       )}
       <ScrollArea className="min-h-0 flex-1">
-        <div className="mx-auto max-w-[72ch] px-6 py-8 sm:px-9">
+        <div className="mx-auto max-w-[72ch] px-6 py-4 sm:px-9">
           {current === null ? (
             <div className="py-10">
               <p className="mb-4 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
@@ -93,9 +87,6 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
             </div>
           ) : (
             <>
-              <p className="mb-5 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                {viewingOriginal ? "Original version" : "Your live workspace"}
-              </p>
               {kind === "deleted" && (
                 <p className="mb-4 text-xs text-muted-foreground">
                   Deleted in this session. Showing the original text.
@@ -106,7 +97,7 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
           )}
         </div>
       </ScrollArea>
-      <footer className="flex justify-between gap-3 border-t px-5 py-3 text-xs text-muted-foreground">
+      <footer className="flex justify-between gap-3 border-t px-3 py-1 text-[11px] text-muted-foreground">
         <span>{workspace.list().length} documents</span>
         <span>Only in this tab · not saved</span>
       </footer>

@@ -11,18 +11,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Disclosure, Prose } from "@/explorer/parts";
-import type { Pair, Task } from "@/explorer/types";
+import { Disclosure, MessageBlock, Prose } from "@/explorer/parts";
+import type { Pair, Side, Task } from "@/explorer/types";
 import { ConnectionForm } from "./ConnectionForm";
 import { FileExplorer } from "./FileExplorer";
-import {
-  connectionFor,
-  connectionProblem,
-  modelLabel,
-  presetOf,
-  type Connection,
-} from "./providers";
+import { connectionFor, connectionProblem, type Connection } from "./providers";
 import { useAgent } from "./useAgent";
+import { branchSeed } from "./conversation";
 import { Workspace } from "./workspace";
 
 // Kept for the life of the tab so the visitor does not retype it per task. Never stored.
@@ -58,6 +53,7 @@ function MessageView({
   results: Map<string, boolean>;
   running: ReadonlySet<string>;
 }) {
+  if (message.role === "recorded") return <MessageBlock message={message.message} />;
   if (message.role === "toolResult") return null;
   if (message.role === "user") {
     const text =
@@ -139,22 +135,35 @@ function MessageView({
   );
 }
 
-export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
-  const workspace = useMemo(() => new Workspace(pair.files), [pair]);
+export default function LivePanel({
+  task,
+  pair,
+  side,
+  fresh,
+  onRecorded,
+}: {
+  task: Task;
+  pair: Pair;
+  side: Side;
+  fresh: boolean;
+  onRecorded: () => void;
+}) {
+  const seed = useMemo(() => branchSeed(pair, side, fresh), [pair, side, fresh]);
+  const workspace = useMemo(() => new Workspace(seed.files), [seed]);
   const roleplay = /role/i.test(task.kind);
   const authorName = pair.opening.name;
   const systemPrompt = useMemo(
     () => systemPromptFor(task, roleplay, authorName),
     [task, roleplay, authorName],
   );
-  const { snapshot, send, stop, clear } = useAgent(workspace, systemPrompt);
+  const { snapshot, send, stop, clear } = useAgent(workspace, systemPrompt, seed.messages);
 
   const [connection, setConnectionState] = useState<Connection>(rememberedConnection);
   const setConnection = (next: Connection) => {
     rememberedConnection = next;
     setConnectionState(next);
   };
-  const [draft, setDraft] = useState(pair.opening.text);
+  const [draft, setDraft] = useState("");
   const problem = connectionProblem(connection);
 
   const results = useMemo(() => {
@@ -184,17 +193,16 @@ export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
         <FileExplorer workspace={workspace} />
       </section>
       <section aria-label="Live co-writing" className="workspace-panel flex min-w-0 flex-col">
-        <header className="border-b px-5 py-4">
+        <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Your conversation</h3>
-            <span className="text-[11px] text-muted-foreground">Live</span>
+            <h3 className="text-xs font-medium">Chat</h3>
           </div>
           <p className="sr-only">
             You're the author. Ask the AI to write, explore, or edit the world beside you.
           </p>
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="mt-2 -ml-3">
+              <Button variant="ghost" size="sm" className="ml-auto h-7 text-xs">
                 {problem === null ? "Model connected" : "Set up model"}
               </Button>
             </DialogTrigger>
@@ -212,38 +220,18 @@ export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
               />
             </DialogContent>
           </Dialog>
-          <p
-            className="mt-2 truncate text-[11px] text-muted-foreground"
-            title={modelLabel(connection)}
-          >
-            {modelLabel(connection)}
-          </p>
         </header>
         <ScrollArea className="min-h-0 flex-1">
           <div
             aria-label="Live conversation"
             aria-live="polite"
-            className="chat-transcript px-5 py-6"
+            className="chat-transcript px-5 py-4"
           >
             {shown.length === 0 ? (
-              <div className="space-y-3">
-                <h4 className="font-serif text-xl">Where will you take it?</h4>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  The original opening is ready below. Make it yours, or send it as it is. Your
-                  writing partner can read and change the world's documents.
-                </p>
-                {roleplay && (
-                  <p className="text-xs text-muted-foreground">
-                    You write {authorName}'s dialogue. No other speakers are simulated.
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {presetOf(connection.provider).inkling
-                    ? "Uses base Inkling-2-Mini with your key."
-                    : "Uses your selected model, not Inkling-2-Mini."}{" "}
-                  No live scoring.
-                </p>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Start a new conversation in this world. Your writing partner can read and edit the
+                files beside you.
+              </p>
             ) : (
               shown.map((m, i) => (
                 <MessageView
@@ -267,20 +255,20 @@ export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
           </div>
         </ScrollArea>
         <form
-          className="border-t p-4"
+          className="shrink-0 border-t p-3"
           onSubmit={(e) => {
             e.preventDefault();
             submit();
           }}
         >
-          <label htmlFor="live-draft" className="mb-2 block text-xs font-medium">
+          <label htmlFor="live-draft" className="sr-only">
             Your message
           </label>
           <Textarea
             id="live-draft"
             value={draft}
-            rows={3}
-            className="max-h-40 min-h-24 text-sm"
+            rows={2}
+            className="max-h-32 min-h-16 text-sm"
             placeholder="Write as the author…"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -298,10 +286,19 @@ export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
               disabled={shown.length === 0}
               onClick={() => {
                 clear();
-                setDraft(pair.opening.text);
+                setDraft("");
               }}
             >
               New chat
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={snapshot.running}
+              onClick={onRecorded}
+            >
+              Saved conversation
             </Button>
             {snapshot.running ? (
               <Button type="button" size="sm" variant="outline" onClick={stop}>

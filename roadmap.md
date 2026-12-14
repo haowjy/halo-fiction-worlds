@@ -1,5 +1,11 @@
 # Current work
 
+- [x] Reclaim more vertical reading space in recorded and live views.
+- [x] Review Meridian Flow for layout reference only, without importing its features.
+- [x] Verify the tighter layout at the user's screen size, desktop, and phone.
+- [x] Replace reading/live mode tabs with one conversation, offering continue and start new.
+- [x] Remove evaluation clutter from the workspace; leave optional info hints for later.
+
 - [x] Replace boxed cards with a quiet file workspace and chat sidebar, using Codex/Claude as references.
 - [x] Check the flatter layout on desktop, the current tablet size, and phone.
 - [x] Confirm file as the main workspace with chat beside it.

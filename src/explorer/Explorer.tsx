@@ -25,7 +25,7 @@ import { useHashSlug, useIndex } from "./data";
 import { Disclosure } from "./parts";
 import { formatReward, groupByWorld, humanize, percent, summarize, type Row } from "./summary";
 import { TaskView } from "./TaskView";
-import { DEFAULT_SLUG, type Mode, type Task } from "./types";
+import { DEFAULT_SLUG, type Task } from "./types";
 
 const LINKS = [
   { label: "Writeup", href: "https://huggingface.co/spaces/haowjy/writing-assistant-halo-writeup" },
@@ -275,14 +275,13 @@ export function Explorer() {
   const index = useIndex(indexNonce);
   const hash = useHashSlug();
   const slug = hash === "" ? DEFAULT_SLUG : hash;
-  const [mode, setMode] = useState<Mode>("compare");
 
   const tasks = index.status === "ready" ? index.data.tasks : undefined;
   const task = tasks?.find((t) => t.slug === slug) ?? null;
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="explorer-shell bg-background text-foreground">
       <Header current={slug} {...(tasks ? { tasks } : {})} />
-      <div className="mx-auto max-w-[1800px]">
+      <div className="explorer-body mx-auto w-full max-w-[1800px]">
         {index.status === "loading" && (
           <div className="px-7">
             <StatusLine message="Opening the worlds…" />
@@ -294,9 +293,9 @@ export function Explorer() {
           </div>
         )}
         {tasks && (
-          <div className="xl:grid xl:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="explorer-columns xl:grid xl:grid-cols-[220px_minmax(0,1fr)]">
             <aside className="hidden border-r bg-sidebar xl:block">
-              <ScrollArea className="sticky top-0 h-[calc(100dvh-5.5rem)] px-4 py-6">
+              <ScrollArea className="h-full px-4 py-3">
                 <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
                   Your next world
                 </p>
@@ -306,9 +305,9 @@ export function Explorer() {
                 <Rail tasks={tasks} current={slug} />
               </ScrollArea>
             </aside>
-            <main className="min-w-0 px-4 py-3 sm:px-6">
+            <main className="min-h-0 min-w-0">
               {task ? (
-                <TaskView key={task.slug} task={task} mode={mode} onModeChange={setMode} />
+                <TaskView key={task.slug} task={task} />
               ) : (
                 <div role="status" className="py-6">
                   <h2 className="text-lg font-semibold">World session not found</h2>

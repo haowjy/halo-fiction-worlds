@@ -195,15 +195,25 @@
   }
 }
 
+/* Compact shell: the workspace inherits the remaining viewport, not a guessed offset. */
+.explorer-shell {
+  min-height: 100dvh;
+}
+.task-workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 /* The world is the reading surface; conversation stays in its own narrow column. */
 .world-chat-grid {
   display: grid;
   gap: 0;
   grid-template-columns: minmax(0, 1fr);
-  border-top: 1px solid var(--border);
+  min-height: 0;
+  flex: 1;
 }
 .workspace-panel {
-  min-height: 30rem;
+  min-height: 0;
   overflow: hidden;
 }
 .world-chat-grid > .workspace-panel + .workspace-panel {
@@ -236,6 +246,30 @@
   font-size: 12px;
 }
 @media (min-width: 800px) {
+  .explorer-shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .explorer-shell > header {
+    flex-shrink: 0;
+  }
+  .explorer-body,
+  .explorer-columns {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .explorer-columns > main,
+  .task-workspace {
+    height: 100%;
+    min-height: 0;
+  }
+  .world-chat-grid {
+    overflow: hidden;
+  }
   .world-chat-grid {
     grid-template-columns: minmax(0, 1fr) 340px;
   }
@@ -244,8 +278,8 @@
     border-left: 1px solid var(--border);
   }
   .workspace-panel {
-    height: calc(100dvh - 9rem);
-    min-height: 29rem;
+    height: 100%;
+    min-height: 0;
   }
 }
 @media (min-width: 1280px) {
@@ -253,11 +287,27 @@
     grid-template-columns: minmax(0, 1fr) 360px;
   }
   .workspace-panel {
-    height: calc(100dvh - 9rem);
+    height: 100%;
   }
 }
 @media (max-width: 799px) {
   .workspace-panel {
     height: 38rem;
   }
+}
+
+@media (min-width: 1280px) {
+  .explorer-columns {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+.world-chat-grid [aria-label="World document"] {
+  height: 28px;
+  border: 0;
+  box-shadow: none;
+  padding-inline: 4px;
+}
+.world-chat-grid .workspace-tabs [role="tab"] {
+  font-size: 12px;
 }
