@@ -119,10 +119,8 @@ export function PathSelect({
 
 export function MessageBlock({ message, opening }: { message: Message; opening?: boolean }) {
   return (
-    <article
-      className={cn("rounded-lg", message.model ? "py-1" : "border bg-secondary/60 px-4 py-3")}
-    >
-      <header className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+    <article className="py-2">
+      <header className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
         <span className="font-semibold">{message.name}</span>
         <span className="text-muted-foreground">
           {message.model ? "AI writer" : "Author"}

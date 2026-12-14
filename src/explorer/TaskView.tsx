@@ -24,9 +24,9 @@ export function TaskView({
         value={mode}
         onValueChange={(v) => onModeChange(v === "cowrite" ? "cowrite" : "compare")}
       >
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-x-5 gap-y-4">
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
           <div className="min-w-0">
-            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+            <p className="mb-1 text-xs font-medium text-muted-foreground">
               {task.label}{" "}
               <span className="mx-1.5" aria-hidden>
                 {" "}
@@ -38,7 +38,7 @@ export function TaskView({
               {task.title}
             </h2>
           </div>
-          <TabsList aria-label="Task mode" className="shrink-0">
+          <TabsList aria-label="Task mode" className="workspace-tabs shrink-0">
             <TabsTrigger value="compare">Read conversation</TabsTrigger>
             <TabsTrigger value="cowrite">Co-write live</TabsTrigger>
           </TabsList>

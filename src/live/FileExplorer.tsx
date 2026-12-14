@@ -24,12 +24,10 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
   const hasChanges = workspace.changes().length > 0;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
         <div>
           <h4 className="text-sm font-semibold">Your world</h4>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Drafts and notes · changes appear as you chat
-          </p>
+          <p className="sr-only">Drafts and notes · changes appear as you chat</p>
         </div>
         <Button
           variant="ghost"
@@ -44,7 +42,7 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
         </Button>
       </header>
       {current !== null && (
-        <div className="flex flex-wrap items-center gap-2 border-b px-5 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-b px-5 pb-3">
           <Select
             value={current}
             onValueChange={(v) => {
@@ -81,7 +79,7 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
         </div>
       )}
       <ScrollArea className="min-h-0 flex-1">
-        <div className="mx-auto max-w-[72ch] px-6 py-8 sm:px-9 sm:py-10">
+        <div className="mx-auto max-w-[72ch] px-6 py-8 sm:px-9">
           {current === null ? (
             <div className="py-10">
               <p className="mb-4 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
@@ -98,7 +96,6 @@ export function FileExplorer({ workspace }: { workspace: Workspace }) {
               <p className="mb-5 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
                 {viewingOriginal ? "Original version" : "Your live workspace"}
               </p>
-              <h5 className="mb-6 font-serif text-2xl">{current.split("/").pop()}</h5>
               {kind === "deleted" && (
                 <p className="mb-4 text-xs text-muted-foreground">
                   Deleted in this session. Showing the original text.

@@ -4,13 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -39,48 +40,64 @@ const SHORTCUTS = [
   { label: "45 searches, no edit", slug: "dev4-000--proposed-3" },
 ];
 
-function Header({ tasks }: { tasks?: Task[] }) {
+function Header({ tasks, current }: { tasks?: Task[]; current: string }) {
+  const [worldsOpen, setWorldsOpen] = useState(false);
   return (
     <header className="border-b bg-card">
-      <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-7">
+      <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
         <div>
-          <h1 className="font-serif text-xl tracking-tight">
+          <h1 className="font-serif text-lg tracking-tight">
             Halo <span className="text-muted-foreground">/ Fiction Worlds</span>
           </h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Explore a world. Follow its story. Make it your own.
-          </p>
         </div>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="sm">
-              About & research
-            </Button>
-          </SheetTrigger>
-          <SheetContent className="w-[min(44rem,95vw)] overflow-y-auto p-6 sm:max-w-none">
-            <SheetHeader className="p-0 text-left">
-              <SheetTitle>Behind Halo Fiction Worlds</SheetTitle>
-              <SheetDescription>
-                Real recorded writing sessions, plus a space to co-write your own version. The
-                recordings are not live chats.
-              </SheetDescription>
-            </SheetHeader>
-            <nav aria-label="Project links" className="my-5 flex flex-wrap gap-4 text-sm">
-              {LINKS.map((l) => (
-                <a
-                  key={l.label}
-                  href={l.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-link"
-                >
-                  {l.label}
-                </a>
-              ))}
-            </nav>
-            {tasks && <Summary tasks={tasks} />}
-          </SheetContent>
-        </Sheet>
+        <div className="flex items-center gap-1">
+          {tasks && (
+            <Popover open={worldsOpen} onOpenChange={setWorldsOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="xl:hidden">
+                  <ListTree aria-hidden /> Choose a world
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-h-[min(32rem,75dvh)] w-[min(22rem,90vw)] overflow-y-auto p-4"
+              >
+                <h2 className="mb-3 text-sm font-semibold">Explore the worlds</h2>
+                <Rail tasks={tasks} current={current} onNavigate={() => setWorldsOpen(false)} />
+              </PopoverContent>
+            </Popover>
+          )}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="sm">
+                About & research
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[85dvh] overflow-y-auto p-6 sm:max-w-3xl">
+              <DialogHeader className="p-0 text-left">
+                <DialogTitle>Behind Halo Fiction Worlds</DialogTitle>
+                <DialogDescription>
+                  Real recorded writing sessions, plus a space to co-write your own version. The
+                  recordings are not live chats.
+                </DialogDescription>
+              </DialogHeader>
+              <nav aria-label="Project links" className="my-5 flex flex-wrap gap-4 text-sm">
+                {LINKS.map((l) => (
+                  <a
+                    key={l.label}
+                    href={l.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-link"
+                  >
+                    {l.label}
+                  </a>
+                ))}
+              </nav>
+              {tasks && <Summary tasks={tasks} />}
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
     </header>
   );
@@ -259,13 +276,12 @@ export function Explorer() {
   const hash = useHashSlug();
   const slug = hash === "" ? DEFAULT_SLUG : hash;
   const [mode, setMode] = useState<Mode>("compare");
-  const [sheetOpen, setSheetOpen] = useState(false);
 
   const tasks = index.status === "ready" ? index.data.tasks : undefined;
   const task = tasks?.find((t) => t.slug === slug) ?? null;
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Header {...(tasks ? { tasks } : {})} />
+      <Header current={slug} {...(tasks ? { tasks } : {})} />
       <div className="mx-auto max-w-[1800px]">
         {index.status === "loading" && (
           <div className="px-7">
@@ -290,29 +306,7 @@ export function Explorer() {
                 <Rail tasks={tasks} current={slug} />
               </ScrollArea>
             </aside>
-            <main className="min-w-0 px-4 py-5 sm:px-6">
-              <div className="mb-4 flex items-center justify-between gap-3 xl:hidden">
-                <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-                  <SheetTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      <ListTree aria-hidden />
-                      Choose a world
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent side="left" className="w-[min(22rem,90vw)] overflow-y-auto p-5">
-                    <SheetHeader className="mb-5 p-0 text-left">
-                      <SheetTitle>Explore the worlds</SheetTitle>
-                      <SheetDescription>
-                        Choose a world and a writing session to begin.
-                      </SheetDescription>
-                    </SheetHeader>
-                    <Rail tasks={tasks} current={slug} onNavigate={() => setSheetOpen(false)} />
-                  </SheetContent>
-                </Sheet>
-                <span className="text-xs text-muted-foreground">
-                  Read or co-write · your choice
-                </span>
-              </div>
+            <main className="min-w-0 px-4 py-3 sm:px-6">
               {task ? (
                 <TaskView key={task.slug} task={task} mode={mode} onModeChange={setMode} />
               ) : (

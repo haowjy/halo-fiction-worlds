@@ -29,12 +29,10 @@ export function Compare({ task, pair }: { task: Task; pair: Pair }) {
         aria-label="Recorded conversation"
         className="workspace-panel flex min-w-0 flex-col bg-background"
       >
-        <header className="border-b px-5 py-4">
+        <header className="px-5 pt-4 pb-2">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Conversation</h3>
-            <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] text-muted-foreground">
-              Recorded
-            </span>
+            <span className="text-[11px] text-muted-foreground">Recorded</span>
           </div>
           <Select
             value={side}
@@ -51,12 +49,15 @@ export function Compare({ task, pair }: { task: Task; pair: Pair }) {
               <SelectItem value="base">{SIDE_LABEL.base.short}</SelectItem>
             </SelectContent>
           </Select>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="sr-only">
             Read how the author and AI built this world. Nothing here is live.
           </p>
         </header>
         <Tabs value={view} onValueChange={setView} className="flex min-h-0 flex-1 flex-col gap-0">
-          <TabsList className="mx-5 mt-3 self-start" aria-label="Conversation details">
+          <TabsList
+            className="workspace-tabs mx-5 mt-2 self-start"
+            aria-label="Conversation details"
+          >
             <TabsTrigger value="conversation">Messages</TabsTrigger>
             <TabsTrigger value="details">Behind the scenes</TabsTrigger>
           </TabsList>
@@ -64,7 +65,7 @@ export function Compare({ task, pair }: { task: Task; pair: Pair }) {
             <ScrollArea className="min-h-0 flex-1">
               <div
                 aria-label="Conversation messages"
-                className="chat-transcript space-y-5 px-5 py-6"
+                className="chat-transcript space-y-8 px-5 py-8"
               >
                 {shown.map((message, i) => (
                   <MessageBlock key={`${side}-${i}`} message={message} opening={i === 0} />
@@ -76,7 +77,7 @@ export function Compare({ task, pair }: { task: Task; pair: Pair }) {
                 )}
               </div>
             </ScrollArea>
-            <footer className="space-y-3 border-t bg-card px-5 py-4">
+            <footer className="space-y-2 border-t px-5 py-3">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   Message {shown.length} of {total}

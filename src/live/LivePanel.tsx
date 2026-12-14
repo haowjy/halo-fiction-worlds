@@ -180,26 +180,21 @@ export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
 
   return (
     <div className="world-chat-grid">
-      <section
-        aria-label="Live world reader"
-        className="workspace-panel flex min-w-0 flex-col bg-card"
-      >
+      <section aria-label="Live world reader" className="workspace-panel flex min-w-0 flex-col">
         <FileExplorer workspace={workspace} />
       </section>
       <section aria-label="Live co-writing" className="workspace-panel flex min-w-0 flex-col">
         <header className="border-b px-5 py-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Your conversation</h3>
-            <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] text-accent-foreground">
-              Live
-            </span>
+            <span className="text-[11px] text-muted-foreground">Live</span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="sr-only">
             You're the author. Ask the AI to write, explore, or edit the world beside you.
           </p>
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="mt-3 w-full">
+              <Button variant="ghost" size="sm" className="mt-2 -ml-3">
                 {problem === null ? "Model connected" : "Set up model"}
               </Button>
             </DialogTrigger>
@@ -272,7 +267,7 @@ export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
           </div>
         </ScrollArea>
         <form
-          className="border-t bg-card p-4"
+          className="border-t p-4"
           onSubmit={(e) => {
             e.preventDefault();
             submit();

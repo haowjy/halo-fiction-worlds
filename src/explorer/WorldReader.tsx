@@ -18,13 +18,11 @@ export function WorldReader({ pair, side }: { pair: Pair; side: Side }) {
     files.find((f) => f.path === written?.path) ??
     files[0];
   return (
-    <section aria-label="World reader" className="workspace-panel flex min-w-0 flex-col bg-card">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+    <section aria-label="World reader" className="workspace-panel flex min-w-0 flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
         <div>
           <h3 className="text-sm font-semibold">The world</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Drafts, characters, and working notes
-          </p>
+          <p className="sr-only">Drafts, characters, and working notes</p>
         </div>
         <Tabs
           value={version}
@@ -33,14 +31,14 @@ export function WorldReader({ pair, side }: { pair: Pair; side: Side }) {
             setSelected("");
           }}
         >
-          <TabsList aria-label="World version">
+          <TabsList aria-label="World version" className="workspace-tabs">
             <TabsTrigger value="completed">Written</TabsTrigger>
             <TabsTrigger value="starting">Starting point</TabsTrigger>
           </TabsList>
         </Tabs>
       </header>
       {file && (
-        <div className="flex items-center gap-3 border-b px-5 py-3">
+        <div className="flex items-center gap-3 border-b px-5 pb-3">
           <FileIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <PathSelect
             label="World document"
@@ -51,17 +49,14 @@ export function WorldReader({ pair, side }: { pair: Pair; side: Side }) {
         </div>
       )}
       <ScrollArea className="min-h-0 flex-1">
-        <div className="mx-auto max-w-[72ch] px-6 py-8 sm:px-9 sm:py-10">
-          <p className="mb-5 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+        <div className="mx-auto max-w-[72ch] px-6 py-8 sm:px-9">
+          <p className="mb-4 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
             {file
               ? version === "starting"
                 ? "Before the conversation"
                 : `Completed version · ${SIDE_LABEL[side].short}`
               : "The author's starting idea"}
           </p>
-          <h4 className="mb-6 font-serif text-2xl leading-snug">
-            {file ? file.path.split("/").pop() : "Where this world begins"}
-          </h4>
           {!file && (
             <p className="mb-5 text-sm text-muted-foreground">
               No documents in this version. Here is the real opening request.
