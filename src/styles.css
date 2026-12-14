@@ -471,3 +471,54 @@
     border-left: 1px solid var(--border);
   }
 }
+
+/* The resizable group owns pane widths; the reopen rail stays outside it. */
+.workspace-split {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.workspace-resizable {
+  min-width: 0;
+  min-height: 0;
+  height: 76rem;
+}
+.workspace-resizable .workspace-panel {
+  height: 100%;
+}
+.workspace-resize-handle {
+  flex-shrink: 0;
+  width: 5px;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--border);
+}
+.workspace-resize-handle:hover,
+.workspace-resize-handle:focus-visible,
+.workspace-resize-handle[data-separator="active"] {
+  background: var(--primary);
+}
+.workspace-resize-handle[hidden] {
+  display: none;
+}
+.workspace-split[data-world-collapsed="true"] .workspace-resizable {
+  height: 38rem;
+}
+@media (min-width: 800px) {
+  .workspace-split {
+    flex-direction: row;
+    overflow: hidden;
+  }
+  .workspace-split .workspace-resizable {
+    height: 100%;
+    flex: 1;
+  }
+  .workspace-split > .workspace-rail {
+    flex-shrink: 0;
+    width: 44px;
+    border-right: 0;
+    border-left: 1px solid var(--border);
+  }
+}

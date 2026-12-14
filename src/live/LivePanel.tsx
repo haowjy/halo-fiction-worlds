@@ -29,6 +29,8 @@ import {
 import type { SavedSnapshot } from "@/lib/conversation-schema";
 import { useSettings } from "@/explorer/SettingsContext";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { usePanelRef } from "react-resizable-panels";
 
 // Kept for the life of the tab so the visitor does not retype it per task. Never stored.
 let rememberedConnection: Connection = connectionFor("openrouter");
@@ -224,6 +226,15 @@ function ConversationSession({
   };
   const [draft, setDraft] = useState("");
   const [worldCollapsed, setWorldCollapsed] = useState(false);
+  const worldPanel = usePanelRef();
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 800px)");
+    const update = () => setDesktop(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const problem = connectionProblem(connection);
 
   const results = useMemo(() => {
@@ -299,194 +310,253 @@ function ConversationSession({
   };
 
   return (
-    <div className="world-chat-grid chat-first" data-world-collapsed={worldCollapsed}>
-      <section
-        id="chat-pane"
-        aria-label="Live co-writing"
-        className="workspace-panel flex min-w-0 flex-col"
+    <div className="workspace-split" data-world-collapsed={worldCollapsed}>
+      <ResizablePanelGroup
+        className="chat-first workspace-resizable"
+        orientation={desktop ? "horizontal" : "vertical"}
+        disabled={!desktop}
+        resizeTargetMinimumSize={{ fine: 12, coarse: 24 }}
       >
-        <header className="workspace-toolbar">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-medium">Chat</h3>
-          </div>
-          <p className="sr-only">
-            You're the author. Ask the AI to write, explore, or edit the world beside you.
-          </p>
-          <span role="status" className="ml-auto text-[11px] text-muted-foreground">
-            {save.isError
-              ? "Not saved"
-              : save.isPending
-                ? "Saving…"
-                : save.isSuccess || initial
-                  ? "Saved for this browser"
-                  : "Seed conversation"}
-          </span>
-          <Dialog
-            open={settings.open}
-            onOpenChange={(open) => {
-              settings.setOpen(open);
-              if (!open) setConfirm(null);
-            }}
+        <ResizablePanel defaultSize="62%" minSize={desktop ? 320 : 0}>
+          <section
+            id="chat-pane"
+            aria-label="Live co-writing"
+            className="workspace-panel flex min-w-0 flex-col"
           >
-            <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] gap-3 overflow-y-auto overscroll-contain p-5 sm:max-w-[480px]">
-              <DialogHeader className="text-left">
-                <DialogTitle>Settings</DialogTitle>
-                <DialogDescription>Your model and saved conversations.</DialogDescription>
-              </DialogHeader>
-              <ConnectionForm
-                value={connection}
-                onChange={setConnection}
-                disabled={snapshot.running}
-              />
-              <section className="space-y-2 border-t pt-3">
-                <h3 className="text-sm font-medium">Saved data</h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Conversations and files are private to this browser.
-                </p>
-                {confirm ? (
-                  <div className="space-y-3">
-                    <p className="text-sm">
-                      {confirm === "reset"
-                        ? "Replace this conversation and files with the original seed? Your changes will be lost."
-                        : "Delete every saved conversation for this browser? The current world will return to its original seed."}
+            <header className="workspace-toolbar">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-medium">Chat</h3>
+              </div>
+              <p className="sr-only">
+                You're the author. Ask the AI to write, explore, or edit the world beside you.
+              </p>
+              <span role="status" className="ml-auto text-[11px] text-muted-foreground">
+                {save.isError
+                  ? "Not saved"
+                  : save.isPending
+                    ? "Saving…"
+                    : save.isSuccess || initial
+                      ? "Saved for this browser"
+                      : "Seed conversation"}
+              </span>
+              <Dialog
+                open={settings.open}
+                onOpenChange={(open) => {
+                  settings.setOpen(open);
+                  if (!open) setConfirm(null);
+                }}
+              >
+                <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] gap-3 overflow-y-auto overscroll-contain p-5 sm:max-w-[480px]">
+                  <DialogHeader className="text-left">
+                    <DialogTitle>Settings</DialogTitle>
+                    <DialogDescription>Your model and saved conversations.</DialogDescription>
+                  </DialogHeader>
+                  <ConnectionForm
+                    value={connection}
+                    onChange={setConnection}
+                    disabled={snapshot.running}
+                  />
+                  <section className="space-y-2 border-t pt-3">
+                    <h3 className="text-sm font-medium">Saved data</h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Conversations and files are private to this browser.
                     </p>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        disabled={deleteAll.isPending || save.isPending}
-                        onClick={() => void resetData().catch(() => {})}
-                      >
-                        {confirm === "reset" ? "Confirm reset" : "Confirm clear"}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setConfirm(null)}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
+                    {confirm ? (
+                      <div className="space-y-3">
+                        <p className="text-sm">
+                          {confirm === "reset"
+                            ? "Replace this conversation and files with the original seed? Your changes will be lost."
+                            : "Delete every saved conversation for this browser? The current world will return to its original seed."}
+                        </p>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            disabled={deleteAll.isPending || save.isPending}
+                            onClick={() => void resetData().catch(() => {})}
+                          >
+                            {confirm === "reset" ? "Confirm reset" : "Confirm clear"}
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => setConfirm(null)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={snapshot.running || save.isPending}
+                          onClick={() => setConfirm("reset")}
+                        >
+                          Reset to seed
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={snapshot.running || save.isPending}
+                          onClick={() => setConfirm("clear")}
+                        >
+                          Clear saved data
+                        </Button>
+                      </div>
+                    )}
+                    {(save.isError || deleteAll.isError) && (
+                      <p role="alert" className="text-xs text-destructive">
+                        Couldn’t update saved data. Try again.
+                      </p>
+                    )}
+                  </section>
+                  <DialogClose asChild>
+                    <Button className="w-full">Done</Button>
+                  </DialogClose>
+                </DialogContent>
+              </Dialog>
+            </header>
+            <ScrollArea className="min-h-0 flex-1">
+              <div
+                aria-label="Live conversation"
+                aria-live="polite"
+                className="chat-transcript px-5 py-4"
+              >
+                {shown.length === 0 ? (
+                  <div className="space-y-3">
+                    <h4 className="font-medium">What would you like to write?</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Write a message below, or start a document in the world sidebar. Nothing is
+                      sent until you choose Send.
+                    </p>
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={snapshot.running || save.isPending}
-                      onClick={() => setConfirm("reset")}
+                      onClick={() => {
+                        setDraft(task.title);
+                        document.getElementById("live-draft")?.focus();
+                      }}
                     >
-                      Reset to seed
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={snapshot.running || save.isPending}
-                      onClick={() => setConfirm("clear")}
-                    >
-                      Clear saved data
+                      Use this session’s prompt
                     </Button>
                   </div>
+                ) : (
+                  shown.map((m, i) => (
+                    <MessageView
+                      key={i}
+                      message={m}
+                      authorName={authorName}
+                      results={results}
+                      running={running}
+                    />
+                  ))
                 )}
-                {(save.isError || deleteAll.isError) && (
-                  <p role="alert" className="text-xs text-destructive">
-                    Couldn’t update saved data. Try again.
+                {snapshot.running && !snapshot.streaming && (
+                  <p className="py-2 text-sm text-muted-foreground">Working…</p>
+                )}
+                {snapshot.notice && (
+                  <p role="status" className="py-2 text-sm font-medium text-caution">
+                    {snapshot.notice}
                   </p>
                 )}
-              </section>
-              <DialogClose asChild>
-                <Button className="w-full">Done</Button>
-              </DialogClose>
-            </DialogContent>
-          </Dialog>
-        </header>
-        <ScrollArea className="min-h-0 flex-1">
-          <div
-            aria-label="Live conversation"
-            aria-live="polite"
-            className="chat-transcript px-5 py-4"
-          >
-            {shown.length === 0 ? (
-              <div className="space-y-3">
-                <h4 className="font-medium">What would you like to write?</h4>
-                <p className="text-sm text-muted-foreground">
-                  Write a message below, or start a document in the world sidebar. Nothing is sent
-                  until you choose Send.
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setDraft(task.title);
-                    document.getElementById("live-draft")?.focus();
-                  }}
-                >
-                  Use this session’s prompt
-                </Button>
+                <div ref={endRef} />
               </div>
-            ) : (
-              shown.map((m, i) => (
-                <MessageView
-                  key={i}
-                  message={m}
-                  authorName={authorName}
-                  results={results}
-                  running={running}
-                />
-              ))
-            )}
-            {snapshot.running && !snapshot.streaming && (
-              <p className="py-2 text-sm text-muted-foreground">Working…</p>
-            )}
-            {snapshot.notice && (
-              <p role="status" className="py-2 text-sm font-medium text-caution">
-                {snapshot.notice}
-              </p>
-            )}
-            <div ref={endRef} />
-          </div>
-        </ScrollArea>
-        <form
-          className="shrink-0 border-t p-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <label htmlFor="live-draft" className="sr-only">
-            Your message
-          </label>
-          <Textarea
-            id="live-draft"
-            value={draft}
-            rows={2}
-            className="max-h-32 min-h-16 text-sm"
-            placeholder="Write as the author…"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            </ScrollArea>
+            <form
+              className="shrink-0 border-t p-3"
+              onSubmit={(e) => {
                 e.preventDefault();
                 submit();
+              }}
+            >
+              <label htmlFor="live-draft" className="sr-only">
+                Your message
+              </label>
+              <Textarea
+                id="live-draft"
+                value={draft}
+                rows={2}
+                className="max-h-32 min-h-16 text-sm"
+                placeholder="Write as the author…"
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    submit();
+                  }
+                }}
+              />
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => settings.setOpen(true)}
+                >
+                  {problem ? "Add API key" : "Model settings"}
+                </Button>
+                {snapshot.running ? (
+                  <Button type="button" size="sm" variant="outline" onClick={stop}>
+                    Stop
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={problem !== null || draft.trim() === ""}
+                  >
+                    Send
+                  </Button>
+                )}
+              </div>
+              {problem !== null && (
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Add your key in Settings to continue this conversation.
+                </p>
+              )}
+            </form>
+          </section>
+        </ResizablePanel>
+        <ResizableHandle
+          aria-label="Resize chat and world"
+          className="workspace-resize-handle"
+          hidden={!desktop || worldCollapsed}
+        />
+        <ResizablePanel
+          defaultSize="38%"
+          minSize={desktop ? 260 : 0}
+          collapsible
+          panelRef={worldPanel}
+          onResize={(size) => setWorldCollapsed(size.asPercentage === 0)}
+        >
+          <section
+            id="world-pane"
+            hidden={worldCollapsed}
+            aria-label="Live world reader"
+            className="workspace-panel flex min-w-0 flex-col"
+          >
+            <FileExplorer
+              workspace={workspace}
+              onDraft={() => {
+                setDraft(task.title);
+                document.getElementById("live-draft")?.focus();
+              }}
+              collapseControl={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0"
+                  aria-label="Collapse world"
+                  title="Collapse world"
+                  aria-expanded={true}
+                  aria-controls="world-pane"
+                  onClick={() => worldPanel.current?.collapse()}
+                >
+                  <PanelRightClose aria-hidden />
+                </Button>
               }
-            }}
-          />
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={() => settings.setOpen(true)}>
-              {problem ? "Add API key" : "Model settings"}
-            </Button>
-            {snapshot.running ? (
-              <Button type="button" size="sm" variant="outline" onClick={stop}>
-                Stop
-              </Button>
-            ) : (
-              <Button type="submit" size="sm" disabled={problem !== null || draft.trim() === ""}>
-                Send
-              </Button>
-            )}
-          </div>
-          {problem !== null && (
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              Add your key in Settings to continue this conversation.
-            </p>
-          )}
-        </form>
-      </section>
+            />
+          </section>
+        </ResizablePanel>
+      </ResizablePanelGroup>
       {worldCollapsed && (
         <div className="workspace-rail">
           <Button
@@ -496,40 +566,12 @@ function ConversationSession({
             title="Expand world"
             aria-expanded={false}
             aria-controls="world-pane"
-            onClick={() => setWorldCollapsed(false)}
+            onClick={() => worldPanel.current?.expand()}
           >
             <PanelRightOpen aria-hidden /> <span className="rail-label">World</span>
           </Button>
         </div>
       )}
-      <section
-        id="world-pane"
-        hidden={worldCollapsed}
-        aria-label="Live world reader"
-        className="workspace-panel flex min-w-0 flex-col"
-      >
-        <FileExplorer
-          workspace={workspace}
-          onDraft={() => {
-            setDraft(task.title);
-            document.getElementById("live-draft")?.focus();
-          }}
-          collapseControl={
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 shrink-0"
-              aria-label="Collapse world"
-              title="Collapse world"
-              aria-expanded={true}
-              aria-controls="world-pane"
-              onClick={() => setWorldCollapsed(true)}
-            >
-              <PanelRightClose aria-hidden />
-            </Button>
-          }
-        />
-      </section>
     </div>
   );
 }

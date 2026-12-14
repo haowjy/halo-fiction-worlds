@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,6 +28,7 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Project rules
@@ -53,3 +55,5 @@ use the editor.
 - Model relay targets in `src/live/relay.ts` are HTTPS host-allowlisted, reject redirects, and forward only visitor credentials. Custom endpoints are limited to those hosts. Why: prevent SSRF and avoid an open proxy.
 
 - Use the shared `workspace-toolbar` style for file and chat pane headers. Why: identical control heights and spacing stay consistent across readers.
+
+- The live split uses the shared resizable-panel controls on desktop, keeping the world mounted when collapsed and the reopen rail outside the group. Why: dragging and keyboard resizing must preserve chat drafts and file selection.
