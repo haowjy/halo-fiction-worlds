@@ -11,3 +11,6 @@
 - [x] Check collapse/reopen, draft preservation, read-only documents, empty-world action, and desktop/tablet/phone layout.
 
 Validation: 23 tests passed and build OK. Browser checked both model guides, their write-up link, keyboard dismissal, scroll-free Settings at 843×663, and the guide on phone without horizontal overflow. Switching behavior waits for clarification; no real-provider reply was checked.
+
+- [x] Fix page scrolling on wide screens (the workspace overflowed its height).
+- [x] Remove the permanent left world list; the top-bar world picker stays.

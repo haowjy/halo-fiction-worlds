@@ -296,12 +296,6 @@
   }
 }
 
-@media (min-width: 1280px) {
-  .explorer-columns {
-    display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-  }
-}
 .world-chat-grid [aria-label="World document"] {
   height: 28px;
   border: 0;

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, ListTree, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useHashSlug, useIndex } from "./data";
@@ -170,18 +169,7 @@ export function Explorer() {
             </div>
           )}
           {tasks && (
-            <div className="explorer-columns xl:grid xl:grid-cols-[220px_minmax(0,1fr)]">
-              <aside className="hidden border-r bg-sidebar xl:block">
-                <ScrollArea className="h-full px-4 py-3">
-                  <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                    Your next world
-                  </p>
-                  <p className="mb-5 text-xs text-muted-foreground">
-                    Pick a place, then a writing session.
-                  </p>
-                  <Rail tasks={tasks} current={slug} />
-                </ScrollArea>
-              </aside>
+            <div className="explorer-columns">
               <main className="min-h-0 min-w-0">
                 {task ? (
                   <TaskView key={task.slug} task={task} />
