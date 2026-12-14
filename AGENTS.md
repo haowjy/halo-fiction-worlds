@@ -51,7 +51,7 @@ use the editor.
 - `src/explorer/FileTreePicker.tsx` is the shared file picker for recorded and live views, using Radix Popover and nested Collapsibles. Why: keep folder navigation consistent without a permanent rail or drawer.
 
 - `src/lib/conversations.functions.ts` verifies a server-issued HttpOnly browser capability via its hash before every private Cloud operation; the table has no public grants or policies. Why: no sign-in required and browsers cannot read each other’s work.
-- The main workspace initializes one Halo seed conversation, restores its browser snapshot, and saves only after changes. Reset and clear require confirmation in Settings. Why: one continuable conversation without copying seed rows on page load.
+- Each task has several chats chosen in the chat toolbar: the eval and base recordings (seeded with their final files) and visitor-created chats (starting files, no messages). `chatKey` in `src/live/conversation.ts` maps a chat to its saved row; the eval chat keeps the bare task slug. Sessions remount per chat, flush unsaved changes on switch, and save only after changes. Why: every chat keeps its own world without copying seed rows on page load, and earlier saved work still opens.
 - Model relay targets in `src/live/relay.ts` are HTTPS host-allowlisted, reject redirects, and forward only visitor credentials. Custom endpoints are limited to those hosts. Why: prevent SSRF and avoid an open proxy.
 
 - Use the shared `workspace-toolbar` style for file and chat pane headers. Why: identical control heights and spacing stay consistent across readers.

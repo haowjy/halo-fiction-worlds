@@ -1,7 +1,8 @@
 # Current work
 
 - [x] Add compact eval/base/GLM-5.2 labels and a write-up link without adding workspace rows.
-- [ ] Clarify whether switching means recorded runs, live reply models, or both; selection changes wait for the owner's answer.
+- [x] Chat dropdown: switch between the eval and base recorded chats (each with the world it built) or create new chats.
+- [x] New chats start from the same starting world the recordings began with, with no messages.
 
 - [x] Keep chat always visible on the left, with a collapsible world sidebar on the right.
 - [x] Keep document changes through AI in chat only, without adding a direct editor.

@@ -49,3 +49,20 @@ export function providerHistory(messages: AgentMessage[]): ProviderMessage[] {
     };
   });
 }
+
+/** A chat is one recorded run ("trained" | "base") or a visitor's own "new-<id>" chat. */
+export type ChatId = string;
+export const NEW_CHAT_PREFIX = "new-";
+export function chatSide(chat: ChatId): Side | null {
+  return chat === "trained" || chat === "base" ? chat : null;
+}
+/** The eval chat keeps the bare task slug so work saved before chats existed still opens. */
+export function chatKey(slug: string, chat: ChatId): string {
+  return chat === "trained" ? slug : `${slug}__${chat}`;
+}
+/** Own chats for one task, oldest first, from saved keys plus ones not saved yet. */
+export function ownChats(slug: string, keys: readonly string[], unsaved: readonly ChatId[]): ChatId[] {
+  const prefix = `${slug}__${NEW_CHAT_PREFIX}`;
+  const saved = keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(slug.length + 2));
+  return [...new Set([...saved, ...unsaved])].sort();
+}

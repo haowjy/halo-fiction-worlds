@@ -18,6 +18,19 @@ export const loadConversation = createServerFn({ method: "GET" })
     return row ? snapshotSchema.parse(row.snapshot) : null;
   });
 
+export const listConversations = createServerFn({ method: "GET" }).handler(async () => {
+  const { browserOwner } = await import("./browser-owner.server");
+  const owner = await browserOwner(true);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: rows, error } = await supabaseAdmin
+    .from("browser_conversations")
+    .select("slug")
+    .eq("browser_hash", owner)
+    .limit(1000);
+  if (error) throw new Error("Your saved chats could not be listed. Try again.");
+  return rows.map((row) => row.slug);
+});
+
 export const saveConversation = createServerFn({ method: "POST" })
   .inputValidator(z.object({ slug: slugSchema, snapshot: snapshotSchema }))
   .handler(async ({ data }) => {

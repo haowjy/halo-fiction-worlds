@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchSeed, providerHistory } from "@/live/conversation";
+import { branchSeed, chatKey, chatSide, ownChats, providerHistory } from "@/live/conversation";
 import type { Pair } from "@/explorer/types";
 const opening = { name: "author", model: false, text: "Begin", privateTo: [] };
 const reply = { name: "writer", model: true, text: "Saved reply", privateTo: [] };
@@ -36,5 +36,24 @@ describe("one continuable conversation", () => {
     const branch = branchSeed(pair, "trained", true);
     expect(branch.messages).toEqual([]);
     expect(branch.files).toEqual([{ path: "draft.md", text: "Starting" }]);
+  });
+});
+
+
+describe("chats", () => {
+  it("starts a new chat with no messages and the starting world", () => {
+    const branch = branchSeed(pair, "trained", true);
+    expect(branch.messages).toEqual([]);
+    expect(branch.files).toEqual([{ path: "draft.md", text: "Starting" }]);
+  });
+  it("keeps each chat in its own saved row, with the eval chat on the task slug", () => {
+    expect(chatKey("w--t", "trained")).toBe("w--t");
+    expect(chatKey("w--t", "base")).toBe("w--t__base");
+    expect(chatKey("w--t", "new-a")).toBe("w--t__new-a");
+    expect(chatSide("base")).toBe("base");
+    expect(chatSide("new-a")).toBeNull();
+  });
+  it("lists only this world's own chats, saved and unsaved, without duplicates", () => {
+    expect(ownChats("w--t", ["w--t", "w--t__base", "w--t__new-b", "x--y__new-z"], ["new-a", "new-b"])).toEqual(["new-a", "new-b"]);
   });
 });

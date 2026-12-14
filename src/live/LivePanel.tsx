@@ -18,7 +18,17 @@ import { ModelGuide } from "./ModelGuide";
 import { FileExplorer } from "./FileExplorer";
 import { connectionFor, connectionProblem, type Connection } from "./providers";
 import { useAgent } from "./useAgent";
-import { branchSeed } from "./conversation";
+import { branchSeed, chatKey, chatSide, ownChats, NEW_CHAT_PREFIX, type ChatId } from "./conversation";
+import { SIDE_LABEL } from "@/explorer/types";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Workspace } from "./workspace";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -26,10 +36,11 @@ import {
   loadConversation,
   saveConversation,
   clearConversations,
+  listConversations,
 } from "@/lib/conversations.functions";
 import type { SavedSnapshot } from "@/lib/conversation-schema";
 import { useSettings } from "@/explorer/SettingsContext";
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, Plus } from "lucide-react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { usePanelRef } from "react-resizable-panels";
 
@@ -155,13 +166,27 @@ function MessageView({
 }
 
 export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
+  const [chat, setChat] = useState<ChatId>("trained");
+  const [unsaved, setUnsaved] = useState<ChatId[]>([]);
+  const key = chatKey(task.slug, chat);
   const load = useServerFn(loadConversation);
+  const list = useServerFn(listConversations);
   const saved = useQuery({
-    queryKey: ["conversation", task.slug],
-    queryFn: () => load({ data: { slug: task.slug } }),
+    queryKey: ["conversation", key],
+    queryFn: () => load({ data: { slug: key } }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+  const keys = useQuery({
+    queryKey: ["chats"],
+    queryFn: () => list(),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+  const own = useMemo(
+    () => ownChats(task.slug, keys.data ?? [], unsaved),
+    [task.slug, keys.data, unsaved],
+  );
   if (saved.isPending)
     return (
       <p role="status" className="p-4 text-sm text-muted-foreground">
@@ -177,20 +202,48 @@ export default function LivePanel({ task, pair }: { task: Task; pair: Pair }) {
         </Button>
       </div>
     );
-  return <ConversationSession task={task} pair={pair} restored={saved.data} />;
+  return (
+    <ConversationSession
+      key={key}
+      task={task}
+      pair={pair}
+      restored={saved.data}
+      chat={chat}
+      own={own}
+      onChat={setChat}
+      onNewChat={() => {
+        const id = `${NEW_CHAT_PREFIX}${Date.now().toString(36)}`;
+        setUnsaved((ids) => [...ids, id]);
+        setChat(id);
+      }}
+      onCleared={() => setUnsaved(chatSide(chat) ? [] : [chat])}
+    />
+  );
 }
 
 function ConversationSession({
   task,
   pair,
   restored,
+  chat,
+  own,
+  onChat,
+  onNewChat,
+  onCleared,
 }: {
   task: Task;
   pair: Pair;
   restored: SavedSnapshot | null;
+  chat: ChatId;
+  own: ChatId[];
+  onChat: (chat: ChatId) => void;
+  onNewChat: () => void;
+  onCleared: () => void;
 }) {
+  const side = chatSide(chat);
+  const storageKey = chatKey(task.slug, chat);
   const [initial] = useState(restored);
-  const seed = useMemo(() => branchSeed(pair, "trained", false), [pair]);
+  const seed = useMemo(() => branchSeed(pair, side ?? "trained", side === null), [pair, side]);
   const initialMessages = useMemo(
     () => (initial ? (JSON.parse(initial.messages) as AgentMessage[]) : seed.messages),
     [initial, seed],
@@ -260,20 +313,33 @@ function ConversationSession({
     if (snapshot.running || fingerprint === lastSaved.current) return;
     const timer = setTimeout(() => {
       saveRef.current(
-        { data: { slug: task.slug, snapshot: current } },
+        { data: { slug: storageKey, snapshot: current } },
         {
           onSuccess: () => {
             lastSaved.current = fingerprint;
             void queryClient.invalidateQueries({
-              queryKey: ["conversation", task.slug],
+              queryKey: ["conversation", storageKey],
               refetchType: "none",
             });
+            if (side === null) void queryClient.invalidateQueries({ queryKey: ["chats"] });
           },
         },
       );
     }, 400);
     return () => clearTimeout(timer);
-  }, [fingerprint, snapshot.running, current, task.slug, queryClient]);
+  }, [fingerprint, snapshot.running, current, storageKey, side, queryClient]);
+  // Switching chats unmounts this session: save pending changes instead of dropping them.
+  const pending = useRef({ fingerprint, current });
+  pending.current = { fingerprint, current };
+  useEffect(
+    () => () => {
+      const latest = pending.current;
+      if (latest.fingerprint === lastSaved.current) return;
+      queryClient.setQueryData(["conversation", storageKey], latest.current);
+      void saveFn({ data: { slug: storageKey, snapshot: latest.current } }).catch(() => {});
+    },
+    [queryClient, storageKey, saveFn],
+  );
   const shown = snapshot.streaming ? [...snapshot.messages, snapshot.streaming] : snapshot.messages;
   const endRef = useRef<HTMLDivElement>(null);
   const previousCount = useRef(initialMessages.length);
@@ -287,9 +353,11 @@ function ConversationSession({
     if (confirm === "clear") {
       await deleteAll.mutateAsync(undefined);
       queryClient.removeQueries({ queryKey: ["conversation"], type: "inactive" });
+      void queryClient.invalidateQueries({ queryKey: ["chats"] });
+      onCleared();
     } else {
       await save.mutateAsync({
-        data: { slug: task.slug, snapshot: { ...seed, messages: JSON.stringify(seed.messages) } },
+        data: { slug: storageKey, snapshot: { ...seed, messages: JSON.stringify(seed.messages) } },
       });
     }
     lastSaved.current = JSON.stringify({
@@ -327,7 +395,47 @@ function ConversationSession({
           >
             <header className="workspace-toolbar">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-medium">Chat</h3>
+                <h3 className="sr-only">Chat</h3>
+                <Select value={chat} onValueChange={onChat} disabled={snapshot.running}>
+                  <SelectTrigger
+                    aria-label="Choose a chat"
+                    className="h-7 w-auto max-w-[13rem] gap-1.5 border-0 px-2 text-xs font-medium shadow-none"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectGroup>
+                      <SelectLabel className="text-[11px] font-normal text-muted-foreground">
+                        Recorded chats
+                      </SelectLabel>
+                      <SelectItem value="trained">{SIDE_LABEL.trained.short}</SelectItem>
+                      <SelectItem value="base">{SIDE_LABEL.base.short}</SelectItem>
+                    </SelectGroup>
+                    {own.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel className="text-[11px] font-normal text-muted-foreground">
+                          Your chats
+                        </SelectLabel>
+                        {own.map((id, i) => (
+                          <SelectItem key={id} value={id}>
+                            New chat {i + 1}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0"
+                  aria-label="New chat"
+                  title="New chat from the starting world"
+                  disabled={snapshot.running}
+                  onClick={onNewChat}
+                >
+                  <Plus aria-hidden />
+                </Button>
                 <ModelGuide seed />
               </div>
               <p className="sr-only">
@@ -340,7 +448,9 @@ function ConversationSession({
                     ? "Saving…"
                     : save.isSuccess || initial
                       ? "Saved for this browser"
-                      : "Seed conversation"}
+                      : side
+                        ? "Recorded chat"
+                        : "Starting world"}
               </span>
               <Dialog
                 open={settings.open}
@@ -368,8 +478,10 @@ function ConversationSession({
                       <div className="space-y-3">
                         <p className="text-sm">
                           {confirm === "reset"
-                            ? "Replace this conversation and files with the original seed? Your changes will be lost."
-                            : "Delete every saved conversation for this browser? The current world will return to its original seed."}
+                            ? side
+                              ? "Replace this chat and its files with the original recording? Your changes will be lost."
+                              : "Empty this chat and return its files to the starting world? Your changes will be lost."
+                            : "Delete every saved chat for this browser? Recorded chats return to their original seeds."}
                         </p>
                         <div className="flex gap-2">
                           <Button
@@ -393,7 +505,7 @@ function ConversationSession({
                           disabled={snapshot.running || save.isPending}
                           onClick={() => setConfirm("reset")}
                         >
-                          Reset to seed
+                          {side ? "Reset to seed" : "Reset this chat"}
                         </Button>
                         <Button
                           variant="ghost"
