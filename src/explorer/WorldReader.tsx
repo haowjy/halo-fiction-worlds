@@ -18,7 +18,7 @@ export function WorldReader({ pair, side }: { pair: Pair; side: Side }) {
     files[0];
   return (
     <section aria-label="World reader" className="workspace-panel flex min-w-0 flex-col">
-      <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+      <header className="workspace-toolbar">
         <div className="min-w-0 flex-1">
           {file && (
             <PathSelect

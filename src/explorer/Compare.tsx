@@ -26,7 +26,7 @@ export function Compare({
     <div className="world-chat-grid">
       <WorldReader key={side} pair={pair} side={side} />
       <section aria-label="Recorded conversation" className="workspace-panel flex min-w-0 flex-col">
-        <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+        <header className="workspace-toolbar">
           <h3 className="text-xs font-medium">Chat</h3>
           <Select value={side} onValueChange={(v) => setSide(v as Side)}>
             <SelectTrigger

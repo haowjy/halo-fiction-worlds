@@ -44,10 +44,12 @@ use the editor.
 - World and chat share a flat split workspace with one divider; use an anchored Popover for world navigation and a Dialog for Settings, not slide-out panels. Why: keep reading space primary and navigation in context.
 
 - The desktop workspace inherits remaining viewport height through a flex/grid shell, with one compact toolbar per pane. Why: avoid guessed offsets and wasted vertical reading space.
-- Collapse panes with hidden mounted content and visible reopen controls, not conditional session mounts. Why: selected files, drafts, streaming and Settings survive collapsing either or both panes.
+- Keep chat always mounted and visible on the left; hide only the mounted world sidebar with a reopen control on the right. Why: preserve selected files, drafts, streaming and Settings while keeping conversation primary.
 - `src/live/conversation.ts` adapts recorded messages for pi and seeds continued branches from final files or fresh branches from starting files. Why: originals remain immutable and history matches document state.
 - `src/explorer/FileTreePicker.tsx` is the shared file picker for recorded and live views, using Radix Popover and nested Collapsibles. Why: keep folder navigation consistent without a permanent rail or drawer.
 
 - `src/lib/conversations.functions.ts` verifies a server-issued HttpOnly browser capability via its hash before every private Cloud operation; the table has no public grants or policies. Why: no sign-in required and browsers cannot read each other’s work.
 - The main workspace initializes one Halo seed conversation, restores its browser snapshot, and saves only after changes. Reset and clear require confirmation in Settings. Why: one continuable conversation without copying seed rows on page load.
 - Model relay targets in `src/live/relay.ts` are HTTPS host-allowlisted, reject redirects, and forward only visitor credentials. Custom endpoints are limited to those hosts. Why: prevent SSRF and avoid an open proxy.
+
+- Use the shared `workspace-toolbar` style for file and chat pane headers. Why: identical control heights and spacing stay consistent across readers.

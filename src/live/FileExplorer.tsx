@@ -8,9 +8,11 @@ import type { Workspace } from "./workspace";
 export function FileExplorer({
   workspace,
   collapseControl,
+  onDraft,
 }: {
   workspace: Workspace;
   collapseControl?: ReactNode;
+  onDraft?: () => void;
 }) {
   useSyncExternalStore(workspace.subscribe, workspace.getVersion, workspace.getVersion);
   const paths = workspace.allPaths();
@@ -23,7 +25,7 @@ export function FileExplorer({
   const viewingOriginal = kind === "deleted" || (kind === "modified" && showOriginal);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+      <div className="workspace-toolbar">
         {current !== null ? (
           <>
             <div className="min-w-0 flex-1">
@@ -60,15 +62,17 @@ export function FileExplorer({
       <ScrollArea className="min-h-0 flex-1">
         <div className="mx-auto max-w-[72ch] px-6 py-4 sm:px-9">
           {current === null ? (
-            <div className="py-10">
-              <p className="mb-4 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                A blank page, full of possibility
+            <div className="space-y-3">
+              <h4 className="font-medium">No documents yet</h4>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Ask your writing partner to draft the opening or build the world. Documents will
+                appear here as the AI creates them.
               </p>
-              <h5 className="mb-4 font-serif text-3xl">This world starts with you.</h5>
-              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-                This session has no starting documents. Ask your writing partner to create a draft
-                or working notes, and they will appear here.
-              </p>
+              {onDraft && (
+                <Button variant="outline" size="sm" onClick={onDraft}>
+                  Draft the opening in chat
+                </Button>
+              )}
             </div>
           ) : (
             <>

@@ -28,7 +28,7 @@ import {
 } from "@/lib/conversations.functions";
 import type { SavedSnapshot } from "@/lib/conversation-schema";
 import { useSettings } from "@/explorer/SettingsContext";
-import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { PanelRightClose, PanelRightOpen } from "lucide-react";
 
 // Kept for the life of the tab so the visitor does not retype it per task. Never stored.
 let rememberedConnection: Connection = connectionFor("openrouter");
@@ -224,7 +224,6 @@ function ConversationSession({
   };
   const [draft, setDraft] = useState("");
   const [worldCollapsed, setWorldCollapsed] = useState(false);
-  const [chatCollapsed, setChatCollapsed] = useState(false);
   const problem = connectionProblem(connection);
 
   const results = useMemo(() => {
@@ -300,72 +299,13 @@ function ConversationSession({
   };
 
   return (
-    <div
-      className="world-chat-grid"
-      data-world-collapsed={worldCollapsed}
-      data-chat-collapsed={chatCollapsed}
-    >
-      {worldCollapsed && (
-        <div className="workspace-rail">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Expand world"
-            title="Expand world"
-            aria-expanded={false}
-            aria-controls="world-pane"
-            onClick={() => setWorldCollapsed(false)}
-          >
-            <PanelLeftOpen aria-hidden /> <span className="rail-label">World</span>
-          </Button>
-        </div>
-      )}
-      <section
-        id="world-pane"
-        hidden={worldCollapsed}
-        aria-label="Live world reader"
-        className="workspace-panel flex min-w-0 flex-col"
-      >
-        <FileExplorer
-          workspace={workspace}
-          collapseControl={
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 shrink-0"
-              aria-label="Collapse world"
-              title="Collapse world"
-              aria-expanded={true}
-              aria-controls="world-pane"
-              onClick={() => setWorldCollapsed(true)}
-            >
-              <PanelLeftClose aria-hidden />
-            </Button>
-          }
-        />
-      </section>
-      {chatCollapsed && (
-        <div className="workspace-rail">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Expand chat"
-            title="Expand chat"
-            aria-expanded={false}
-            aria-controls="chat-pane"
-            onClick={() => setChatCollapsed(false)}
-          >
-            <PanelRightOpen aria-hidden /> <span className="rail-label">Chat</span>
-          </Button>
-        </div>
-      )}
+    <div className="world-chat-grid chat-first" data-world-collapsed={worldCollapsed}>
       <section
         id="chat-pane"
-        hidden={chatCollapsed}
         aria-label="Live co-writing"
         className="workspace-panel flex min-w-0 flex-col"
       >
-        <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+        <header className="workspace-toolbar">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-medium">Chat</h3>
           </div>
@@ -381,18 +321,6 @@ function ConversationSession({
                   ? "Saved for this browser"
                   : "Seed conversation"}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7 shrink-0"
-            aria-label="Collapse chat"
-            title="Collapse chat"
-            aria-expanded={true}
-            aria-controls="chat-pane"
-            onClick={() => setChatCollapsed(true)}
-          >
-            <PanelRightClose aria-hidden />
-          </Button>
           <Dialog
             open={settings.open}
             onOpenChange={(open) => {
@@ -475,10 +403,23 @@ function ConversationSession({
             className="chat-transcript px-5 py-4"
           >
             {shown.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Start a new conversation in this world. Your writing partner can read and edit the
-                files beside you.
-              </p>
+              <div className="space-y-3">
+                <h4 className="font-medium">What would you like to write?</h4>
+                <p className="text-sm text-muted-foreground">
+                  Write a message below, or start a document in the world sidebar. Nothing is sent
+                  until you choose Send.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDraft(task.title);
+                    document.getElementById("live-draft")?.focus();
+                  }}
+                >
+                  Use this session’s prompt
+                </Button>
+              </div>
             ) : (
               shown.map((m, i) => (
                 <MessageView
@@ -545,6 +486,49 @@ function ConversationSession({
             </p>
           )}
         </form>
+      </section>
+      {worldCollapsed && (
+        <div className="workspace-rail">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Expand world"
+            title="Expand world"
+            aria-expanded={false}
+            aria-controls="world-pane"
+            onClick={() => setWorldCollapsed(false)}
+          >
+            <PanelRightOpen aria-hidden /> <span className="rail-label">World</span>
+          </Button>
+        </div>
+      )}
+      <section
+        id="world-pane"
+        hidden={worldCollapsed}
+        aria-label="Live world reader"
+        className="workspace-panel flex min-w-0 flex-col"
+      >
+        <FileExplorer
+          workspace={workspace}
+          onDraft={() => {
+            setDraft(task.title);
+            document.getElementById("live-draft")?.focus();
+          }}
+          collapseControl={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7 shrink-0"
+              aria-label="Collapse world"
+              title="Collapse world"
+              aria-expanded={true}
+              aria-controls="world-pane"
+              onClick={() => setWorldCollapsed(true)}
+            >
+              <PanelRightClose aria-hidden />
+            </Button>
+          }
+        />
       </section>
     </div>
   );

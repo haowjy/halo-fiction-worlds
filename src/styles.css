@@ -204,7 +204,7 @@
   flex-direction: column;
   min-height: 0;
 }
-/* The world is the reading surface; conversation stays in its own narrow column. */
+/* Shared flat workspace; the live view adds its chat-first column layout. */
 .world-chat-grid {
   display: grid;
   gap: 0;
@@ -324,13 +324,6 @@
   .world-chat-grid[data-world-collapsed="true"] {
     grid-template-columns: 44px minmax(0, 1fr);
   }
-  .world-chat-grid[data-chat-collapsed="true"] {
-    grid-template-columns: minmax(0, 1fr) 44px;
-  }
-  .world-chat-grid[data-world-collapsed="true"][data-chat-collapsed="true"] {
-    grid-template-columns: 1fr 1fr;
-    align-content: start;
-  }
   .workspace-rail {
     border-bottom: 0;
     border-right: 1px solid var(--border);
@@ -341,12 +334,6 @@
   }
   .workspace-rail button {
     padding-inline: 10px;
-  }
-  .world-chat-grid[data-world-collapsed="true"][data-chat-collapsed="true"] .rail-label {
-    display: inline;
-  }
-  .world-chat-grid[data-world-collapsed="true"][data-chat-collapsed="true"] .workspace-rail {
-    border-bottom: 1px solid var(--border);
   }
 }
 @media (max-width: 799px) {
@@ -443,4 +430,44 @@
 .markdown-text hr {
   border-top: 1px solid var(--border);
   margin-block: 1.2em;
+}
+
+/* Chat is primary; the mounted world can be tucked away without hiding chat. */
+.chat-first > #chat-pane {
+  order: 0;
+}
+.chat-first > #world-pane,
+.chat-first > .workspace-rail {
+  order: 1;
+}
+.chat-first > #chat-pane {
+  border: 0;
+}
+.chat-first > #world-pane {
+  border-top: 1px solid var(--border);
+}
+.workspace-toolbar {
+  display: flex;
+  height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-inline: 0.75rem;
+}
+@media (min-width: 800px) {
+  .chat-first {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 38%);
+  }
+  .chat-first > #world-pane {
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .chat-first[data-world-collapsed="true"] {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .chat-first > .workspace-rail {
+    border-right: 0;
+    border-left: 1px solid var(--border);
+  }
 }
